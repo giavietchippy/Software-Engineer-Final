@@ -33,7 +33,7 @@
             <option value="">@L["AdminAllHubs"]</option>
             @foreach (var hub in Model.Hubs)
             {
-                <option value="@hub.Id" selected="@(Model.HubId == hub.Id)">@hub.Name</option>
+                <option value="@hub.Id" selected="@(Model.HubId == hub.Id)">@CatalogLocalization.Hub(L, hub.Id, hub.Name)</option>
             }
         </select>
     </div>
@@ -72,7 +72,7 @@
                     var canCancel = order.Status == OrderStatus.Confirmed;
                     <tr>
                         <td class="fw-semibold">#@order.Id</td>
-                        <td class="sb-wrap">@order.HubName</td>
+                        <td class="sb-wrap">@CatalogLocalization.HubByDbName(L, order.HubName)</td>
                         <td class="text-nowrap">@order.PlacedAt.ToString("dd/MM/yyyy HH:mm")</td>
                         <td><partial name="_StatusBadge" model="order.Status" /></td>
                         <td>

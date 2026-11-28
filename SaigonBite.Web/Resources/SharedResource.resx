@@ -46,6 +46,7 @@
   <data name="CheckoutHub" xml:space="preserve"><value>Kitchen</value></data>
   <data name="DeliveryAddress" xml:space="preserve"><value>Delivery address</value></data>
   <data name="District" xml:space="preserve"><value>District (feeds the distance service)</value></data>
+  <data name="DistrictDistanceHint" xml:space="preserve"><value>Distance and delivery fee follow hub + district. Changing district refreshes the price automatically.</value></data>
   <data name="HotelName" xml:space="preserve"><value>Hotel name</value></data>
   <data name="RoomNumber" xml:space="preserve"><value>Room number</value></data>
   <data name="VoucherCode" xml:space="preserve"><value>Voucher code (one only)</value></data>
@@ -66,6 +67,11 @@
   <data name="UnitPrice" xml:space="preserve"><value>Unit price</value></data>
   <data name="LineTotal" xml:space="preserve"><value>Line total</value></data>
   <data name="VoucherNote" xml:space="preserve"><value>Voucher note</value></data>
+  <data name="VoucherNote_Inactive" xml:space="preserve"><value>This voucher code is not active.</value></data>
+  <data name="VoucherNote_OutsideValidity" xml:space="preserve"><value>This voucher code is outside its validity dates.</value></data>
+  <data name="VoucherNote_BelowMinimum" xml:space="preserve"><value>Subtotal is below this voucher code's minimum.</value></data>
+  <data name="VoucherNote_OnlyOne" xml:space="preserve"><value>Only one voucher code can be used per order.</value></data>
+  <data name="VoucherNote_NotFound" xml:space="preserve"><value>Voucher code '{0}' was not found.</value></data>
   <data name="NoPreview" xml:space="preserve"><value>Enter your address and apply a voucher to see the final price.</value></data>
   <data name="TouristInfo" xml:space="preserve"><value>Tourist delivery details</value></data>
   <data name="SelectPayment" xml:space="preserve"><value>Choose one of the methods allowed for your account and total.</value></data>
@@ -134,6 +140,25 @@
   <data name="BinhThanh" xml:space="preserve"><value>Binh Thanh</value></data>
   <data name="ThuDuc" xml:space="preserve"><value>Thu Duc</value></data>
   <data name="District7" xml:space="preserve"><value>District 7</value></data>
+  <data name="SeedHub_1" xml:space="preserve"><value>Hub District 1</value></data>
+  <data name="SeedHub_2" xml:space="preserve"><value>Hub Binh Thanh</value></data>
+  <data name="SeedHub_3" xml:space="preserve"><value>Hub Thu Duc</value></data>
+  <data name="SeedBrand_1" xml:space="preserve"><value>Pho Saigon</value></data>
+  <data name="SeedBrand_2" xml:space="preserve"><value>Ca Phe Rang</value></data>
+  <data name="SeedBrand_3" xml:space="preserve"><value>Che Ngon</value></data>
+  <data name="SeedMenuItem_1" xml:space="preserve"><value>Pho Bo</value></data>
+  <data name="SeedMenuItem_2" xml:space="preserve"><value>Com Tam</value></data>
+  <data name="SeedMenuItem_3" xml:space="preserve"><value>Ca Phe Sua Da</value></data>
+  <data name="SeedMenuItem_4" xml:space="preserve"><value>Ca Phe Den</value></data>
+  <data name="SeedMenuItem_5" xml:space="preserve"><value>Che Ba Mau</value></data>
+  <data name="SeedMenuItem_6" xml:space="preserve"><value>Che Dau Xanh</value></data>
+  <data name="MenuSummaryCount" xml:space="preserve"><value>Items</value></data>
+  <data name="OrderLineCount" xml:space="preserve"><value>Items</value></data>
+  <data name="RoleKitchenStaff" xml:space="preserve"><value>Kitchen staff</value></data>
+  <data name="RoleShipper" xml:space="preserve"><value>Shipper</value></data>
+  <data name="RoleAdmin" xml:space="preserve"><value>Admin</value></data>
+  <data name="RoleLocal" xml:space="preserve"><value>Local customer</value></data>
+  <data name="RoleTourist" xml:space="preserve"><value>Tourist</value></data>
   <data name="HomeTitle" xml:space="preserve"><value>Welcome to SaigonBite</value></data>
   <data name="HomeIntro" xml:space="preserve"><value>Choose a kitchen, build your cart, and track your order from placement to delivery.</value></data>
   <data name="ErrorPayment" xml:space="preserve"><value>BR13: no payment method is allowed for this account and total. COD is unavailable above 1,000,000 VND.</value></data>
@@ -160,7 +185,7 @@
   <data name="HomeRuleQuietText" xml:space="preserve"><value>Kitchens with a light load take 10% off the food.</value></data>
   <data name="PrivacyText" xml:space="preserve"><value>SaigonBite is a university project. It stores only the account details and orders you enter, to run the demo.</value></data>
   <data name="CartEmptyTitle" xml:space="preserve"><value>Your cart is empty</value></data>
-  <data name="PriceStale" xml:space="preserve"><value>You changed the order. Select Apply / preview to refresh the prices.</value></data>
+  <data name="PriceStale" xml:space="preserve"><value>You changed quantities or voucher. Use Apply / preview to refresh the prices.</value></data>
   <data name="LoginTitle" xml:space="preserve"><value>Log in</value></data>
   <data name="LoginSubtitle" xml:space="preserve"><value>Use your mobile number, passport or staff ID.</value></data>
   <data name="Identifier" xml:space="preserve"><value>Mobile, passport or staff ID</value></data>

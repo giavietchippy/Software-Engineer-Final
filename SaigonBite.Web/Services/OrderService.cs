@@ -143,9 +143,17 @@ public sealed class OrderService
     public async Task<PreviewResult> PreviewPriceAsync(PlaceOrderInput input)
     {
         var prepared = await PrepareAsync(input);
-        return prepared.Data is not null
-            ? PreviewResult.Ok(prepared.Data.Pricing.Breakdown!)
-            : prepared.Preview ?? PreviewResult.Failed(prepared.Message ?? "The order cannot be priced.");
+        if (prepared.Data is not null)
+        {
+            var p = prepared.Data;
+            var breakdown = p.Pricing.Breakdown!;
+            // A-11: unknown / invalid code notes come from ResolveVoucherAsync, not PricingService (no VoucherInfo).
+            if (p.NoteOverride is not null)
+                breakdown = breakdown with { VoucherNote = p.NoteOverride };
+            return PreviewResult.Ok(breakdown);
+        }
+
+        return prepared.Preview ?? PreviewResult.Failed(prepared.Message ?? "The order cannot be priced.");
     }
 
     /// <summary>Pays first; only a successful payment opens a transaction and writes the order (A-12).</summary>
@@ -385,7 +393,7 @@ public sealed class OrderService
     {
         if (codes is null || codes.Count == 0) return (null, null, null);
         if (codes.Count > 1)
-            return (null, null, "Only one voucher code can be used per order (A-11).");
+            return (null, null, VoucherNoteKeys.OnlyOne);
 
         var code = codes[0].Trim();
         if (code.Length == 0) return (null, null, null);
@@ -395,7 +403,7 @@ public sealed class OrderService
         var vouchers = await _db.Vouchers.AsNoTracking().ToListAsync();
         var voucher = vouchers.SingleOrDefault(v =>
             string.Equals(v.Code, code, StringComparison.OrdinalIgnoreCase));
-        if (voucher is null) return (null, null, $"Voucher '{code}' was not found (A-11).");
+        if (voucher is null) return (null, null, VoucherNoteKeys.NotFound(code));
 
         // An unusable voucher is still passed in so PricingService supplies the A-11 note and V = 0.
         return (new VoucherInfo(voucher.Code, voucher.Type, voucher.Value, voucher.MaxDiscount,
