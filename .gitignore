@@ -32,3 +32,13 @@ secrets.json
 ## OS files
 .DS_Store
 Thumbs.db
+
+## Capacitor Android shell
+SaigonBite.Android/node_modules/
+SaigonBite.Android/android/build/
+SaigonBite.Android/android/app/build/
+SaigonBite.Android/android/.gradle/
+SaigonBite.Android/android/local.properties
+build-logs/
+dist/
+SaigonBite.Web/wwwroot/downloads/saigonbite.apk

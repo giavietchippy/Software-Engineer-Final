@@ -300,4 +300,20 @@
   <data name="HomeKitchenOpen" xml:space="preserve"><value>Open kitchen orders</value></data>
   <data name="HomeShipperOpen" xml:space="preserve"><value>Open my deliveries</value></data>
   <data name="ConfirmFailDelivery" xml:space="preserve"><value>Mark this delivery as failed? This cannot be undone.</value></data>
+  <data name="PwaInstallTitle" xml:space="preserve"><value>Install on your phone</value></data>
+  <data name="PwaInstallBody" xml:space="preserve"><value>Add SaigonBite to your home screen for full-screen ordering, like an app.</value></data>
+  <data name="PwaInstallBodyHttps" xml:space="preserve"><value>On this Cloudflare link, tap Install app below. Browse one page first if the button stays grey.</value></data>
+  <data name="PwaInstallBodyApk" xml:space="preserve"><value>Tap Install app to download SaigonBite for Android, then open the file to install.</value></data>
+  <data name="PwaInstallWait" xml:space="preserve"><value>Preparing install…</value></data>
+  <data name="PwaInstallMenuFallback" xml:space="preserve"><value>Chrome ⋮ → Install app</value></data>
+  <data name="PwaInstallHttpsHint" xml:space="preserve"><value>Downloads saigonbite.apk — then tap it in your Downloads folder and allow Install.</value></data>
+  <data name="PwaFindAndroidApk" xml:space="preserve"><value>Download started. Open Downloads (or the notification), tap saigonbite.apk, allow unknown apps if asked, then Install. Open SaigonBite from your app list.</value></data>
+  <data name="PwaInstallButton" xml:space="preserve"><value>Install app</value></data>
+  <data name="PwaInstalled" xml:space="preserve"><value>SaigonBite was installed.</value></data>
+  <data name="PwaFindTitle" xml:space="preserve"><value>Where is SaigonBite?</value></data>
+  <data name="PwaFindAndroid" xml:space="preserve"><value>Install finished. Swipe up and open the app list — look for SaigonBite (orange icon).</value></data>
+  <data name="PwaFindIos" xml:space="preserve"><value>Install finished. Open SaigonBite from your home screen.</value></data>
+  <data name="PwaFindTunnelNote" xml:space="preserve"><value>If you restarted the PC tunnel, open the new https link and install again — old icons may point to a dead address.</value></data>
+  <data name="PwaInAppTitle" xml:space="preserve"><value>You opened SaigonBite from the installed app</value></data>
+  <data name="PwaInAppBody" xml:space="preserve"><value>Keep the PC tunnel window open while you order.</value></data>
 </root>

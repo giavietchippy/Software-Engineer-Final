@@ -44,7 +44,7 @@ else
     </div>
     <p class="sb-hint">@L["CartMax"]</p>
     <div class="alert alert-secondary small" id="sb-nomatch" role="status" hidden>@L["NoDishMatch"]</div>
-    <form asp-action="Cart" method="post">
+    <form asp-action="Cart" method="post" id="sb-menu-form">
         <input type="hidden" name="hubId" value="@Model.HubId" />
         @foreach (var brand in Model.Brands.Where(b => b.Items.Count > 0))
         {
@@ -78,7 +78,7 @@ else
             </section>
         }
 
-        <div class="sb-summarybar" id="sb-summary">
+        <div class="sb-summarybar" id="sb-summary" data-cart-dock="1">
             <div class="sb-sum">
                 <div><small>@L["CartItemsUnit"]</small><strong data-sum-count>0</strong></div>
                 <div><small>@L["Subtotal"]</small><strong data-sum-total>0&nbsp;₫</strong></div>

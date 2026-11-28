@@ -1,0 +1,70 @@
+SaigonBite — Android Studio / SDK (read this when the wizard asks)
+
+What is the Android SDK?
+  Extra files Android Studio downloads so it can BUILD an .apk. You are not choosing
+  a "version of SaigonBite" — only build tools for API 34.
+
+=== First time you install Android Studio ===
+
+1. Run the installer from https://developer.android.com/studio
+2. When it asks setup type, choose STANDARD (not Custom).
+3. Accept defaults for SDK location:
+     C:\Users\YOUR_NAME\AppData\Local\Android\Sdk
+4. Let it download (several GB). Wait until it says Finish.
+5. If it asks to accept licenses → Accept all.
+
+You do NOT need to understand every checkbox on the first run.
+
+=== Open this project ===
+
+  File → Open → pick the folder:  android
+  (inside the unzipped SaigonBite.Android — NOT the whole Final repo)
+
+Example path:
+  D:\Something\SaigonBite.Android\android
+
+Wait for "Gradle sync" to finish (bottom status bar).
+
+=== If Gradle JDK asks ===
+
+  Settings → Build Tools → Gradle → Gradle JDK
+  Pick: jbr-17 or Microsoft OpenJDK 17
+  (NOT Java 21 or 25 — Gradle will fail silently or show nothing)
+
+=== Before you build APK ===
+
+On your PC (main SaigonBite repo or another machine):
+
+  1. scripts\run-web-installable.cmd  — leave open
+  2. Edit capacitor.config.json → server.url = your https://….trycloudflare.com
+  3. In terminal (folder SaigonBite.Android):
+       npm install
+       npx cap sync android
+  4. Android Studio: Build → Build Bundle(s) / APK(s) → Build APK(s)
+     (Sync/Gradle only does NOT create the file. Build APK(s) does.)
+
+APK file (only appears AFTER step 4 succeeds):
+  android\app\build\outputs\apk\debug\app-debug.apk
+
+On PC: scripts\open-apk-folder.cmd  opens that folder.
+
+Copy to phone → Install.
+
+=== If Studio says "SDK not found" or missing Platform 34 ===
+
+  Settings → Languages & Frameworks → Android SDK
+
+  SDK Platforms tab:
+    [x] Android 14.0 ("UpsideDownCake") — API Level 34
+
+  SDK Tools tab:
+    [x] Android SDK Build-Tools
+    [x] Android SDK Platform-Tools
+    [x] Android SDK Command-line Tools
+
+  Click Apply → OK → wait for download.
+
+=== Still stuck? ===
+
+See docs\ANDROID-STUDIO-SDK.md in the full SaigonBite repo, or scripts\build-apk-debug.cmd
+after SDK + npm install + cap sync.

@@ -2,6 +2,12 @@
 (function () {
   'use strict';
 
+  var root = document.documentElement;
+  try {
+    if (window.Capacitor) root.classList.add('sb-capacitor', 'sb-touch-app');
+    else if (/android|iphone|ipad|ipod/i.test(navigator.userAgent || '')) root.classList.add('sb-touch-app');
+  } catch (e) { }
+
   var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ---------- Toasts ----------
@@ -87,6 +93,48 @@
   // ---------- Quantity steppers and the menu summary bar ----------
   var fmt = new Intl.NumberFormat(document.documentElement.lang || 'en');
 
+  function menuCartKey(hubId) {
+    return 'sb-menu-cart-v1-' + hubId;
+  }
+
+  function saveMenuCart() {
+    var form = document.getElementById('sb-menu-form');
+    if (!form) return;
+    var hub = form.querySelector('input[name="hubId"]');
+    if (!hub) return;
+    var cart = {};
+    form.querySelectorAll('[data-item-row]').forEach(function (row) {
+      var idIn = row.querySelector('input[name="itemIds"]');
+      var qIn = row.querySelector('input[name="quantities"]');
+      if (!idIn || !qIn) return;
+      var q = parseInt(qIn.value, 10) || 0;
+      if (q > 0) cart[idIn.value] = q;
+    });
+    try {
+      sessionStorage.setItem(menuCartKey(hub.value), JSON.stringify(cart));
+    } catch (e) { }
+  }
+
+  function loadMenuCart() {
+    var form = document.getElementById('sb-menu-form');
+    if (!form) return;
+    var hub = form.querySelector('input[name="hubId"]');
+    if (!hub) return;
+    try {
+      var raw = sessionStorage.getItem(menuCartKey(hub.value));
+      if (!raw) return;
+      var cart = JSON.parse(raw);
+      form.querySelectorAll('[data-item-row]').forEach(function (row) {
+        var idIn = row.querySelector('input[name="itemIds"]');
+        var qIn = row.querySelector('input[name="quantities"]');
+        if (!idIn || !qIn || cart[idIn.value] == null) return;
+        var max = parseInt(qIn.max, 10); if (isNaN(max)) max = 20;
+        var q = Math.max(0, Math.min(max, parseInt(cart[idIn.value], 10) || 0));
+        qIn.value = q;
+      });
+    } catch (e) { }
+  }
+
   function bump(el) {
     if (reduced || !el) return;
     el.classList.remove('bump');
@@ -97,6 +145,7 @@
   function updateSummary() {
     var bar = document.getElementById('sb-summary');
     if (!bar) return;
+    if (document.body) document.body.classList.add('sb-cart-active');
     var count = 0, total = 0;
     document.querySelectorAll('[data-item-row]').forEach(function (row) {
       var input = row.querySelector('input[name="quantities"]');
@@ -119,6 +168,7 @@
     var go = bar.querySelector('[data-sum-go]');
     go.classList.toggle('is-disabled', count === 0);
     go.setAttribute('aria-disabled', count === 0 ? 'true' : 'false');
+    saveMenuCart();
   }
 
   function flyPlusOne(btn) {
@@ -160,7 +210,39 @@
     var go = e.target.closest('[data-sum-go]');
     if (go && go.classList.contains('is-disabled')) e.preventDefault();
   });
+  function dockCartBar() {
+    var bar = document.getElementById('sb-summary');
+    var form = document.getElementById('sb-menu-form');
+    if (!bar || !form || bar.classList.contains('is-docked')) return;
+    var touch = document.documentElement.classList.contains('sb-touch-app')
+      || document.documentElement.classList.contains('sb-capacitor')
+      || (window.matchMedia && window.matchMedia('(max-width: 767.98px)').matches);
+    if (!touch) return;
+    var ph = document.createElement('div');
+    ph.className = 'sb-summarybar-placeholder';
+    ph.setAttribute('aria-hidden', 'true');
+    bar.parentNode.insertBefore(ph, bar);
+    document.body.appendChild(bar);
+    bar.classList.add('is-docked');
+    var submit = bar.querySelector('[data-sum-go]');
+    if (submit) submit.setAttribute('form', form.id);
+    if (document.body) document.body.classList.add('sb-cart-active');
+    function syncH() { ph.style.height = bar.offsetHeight + 'px'; }
+    syncH();
+    if (window.ResizeObserver) (new ResizeObserver(syncH)).observe(bar);
+    window.addEventListener('resize', syncH, { passive: true });
+  }
+
+  if (document.getElementById('sb-summary') && document.body) document.body.classList.add('sb-cart-active');
+  if (document.querySelector('.sb-placebar') && document.body) document.body.classList.add('sb-checkout-active');
+  loadMenuCart();
+  dockCartBar();
   updateSummary();
+
+  if (window.Capacitor) {
+    var installCard = document.getElementById('sb-pwa-install-card');
+    if (installCard) { installCard.hidden = true; installCard.classList.add('d-none'); }
+  }
 
   // ---------- Photos and logos: look for a file by convention, else keep the drawn placeholder ----------
   function slug(t) {
@@ -257,6 +339,11 @@
     var clear = document.querySelector('[data-sum-clear]');
     if (clear) clear.addEventListener('click', function () {
       menuRows.forEach(function (row) { row.querySelector('input[name="quantities"]').value = 0; });
+      var form = document.getElementById('sb-menu-form');
+      var hub = form && form.querySelector('input[name="hubId"]');
+      if (hub) {
+        try { sessionStorage.removeItem(menuCartKey(hub.value)); } catch (e) { }
+      }
       updateSummary();
     });
   }
@@ -741,6 +828,167 @@
       }).observe(document.body, { childList: true, subtree: true });
     }
     window.__sbMotionReady = true;
+    safe(initPwa);
+  }
+
+  // ---------- PWA: service worker + install prompt (phones / tablets) ----------
+  function initPwa() {
+    var standalone = window.matchMedia && (
+      window.matchMedia('(display-mode: standalone)').matches ||
+      window.matchMedia('(display-mode: minimal-ui)').matches
+    );
+    if (standalone) {
+      document.documentElement.classList.add('sb-standalone');
+      var inApp = document.getElementById('sb-in-app');
+      if (inApp) {
+        inApp.hidden = false;
+        inApp.classList.remove('d-none');
+      }
+    }
+
+    var body = document.body;
+    var installCard = document.getElementById('sb-pwa-install-card');
+    var installStatus = document.getElementById('sb-pwa-install-status');
+    var installBtn = document.getElementById('sb-pwa-install-btn');
+    var deferredPrompt = null;
+    var apkUrl = body && body.dataset.pwaApkUrl ? body.dataset.pwaApkUrl.trim() : '';
+
+    function isAndroid() {
+      return /android/i.test(navigator.userAgent || '');
+    }
+
+    function isApkInstallMode() {
+      return !!apkUrl && isAndroid();
+    }
+
+    function isApkDownloadControl() {
+      return installBtn && installBtn.dataset && installBtn.dataset.sbApkDownload === '1';
+    }
+
+    function isMobileInstallUi() {
+      if (isAndroid() || /iphone|ipad|ipod/i.test(navigator.userAgent || '')) return true;
+      return window.matchMedia && window.matchMedia('(max-width: 767.98px)').matches;
+    }
+
+    function isPhoneLayout() {
+      return isMobileInstallUi();
+    }
+
+    function isHttpsInstallContext() {
+      var host = location.hostname || '';
+      if (/^localhost$|^127\.0\.0\.1$/i.test(host)) return false;
+      if (/trycloudflare\.com$/i.test(host) || /\.cfargotunnel\.com$/i.test(host)) return true;
+      return window.isSecureContext && location.protocol === 'https:';
+    }
+
+    function setInstallBtn(ready) {
+      if (!installBtn || !body) return;
+      if (ready) {
+        installBtn.disabled = false;
+        installBtn.textContent = body.dataset.pwaInstallReady || 'Install app';
+        if (installStatus) {
+          installStatus.textContent = body.dataset.pwaHttpsHint || '';
+          installStatus.classList.remove('d-none');
+        }
+      } else {
+        installBtn.disabled = true;
+        installBtn.textContent = body.dataset.pwaInstallWait || 'Preparing…';
+      }
+    }
+
+    function showInstallCard() {
+      if (!installCard || standalone) return;
+      if (!isMobileInstallUi() && !installCard.dataset.sbApkCard) return;
+      if (isApkDownloadControl() && !isAndroid()) return;
+      installCard.hidden = false;
+      installCard.classList.remove('d-none');
+    }
+
+    if (isApkDownloadControl() && isHttpsInstallContext() && isAndroid() && !standalone) {
+      showInstallCard();
+    }
+
+    var reg = ('serviceWorker' in navigator)
+      ? navigator.serviceWorker.register('/sb-sw.js').catch(function () { return null; })
+      : Promise.resolve(null);
+    reg.then(function () { return ('serviceWorker' in navigator) ? navigator.serviceWorker.ready : Promise.resolve(); })
+      .then(function () {
+        if (!isHttpsInstallContext() || !isPhoneLayout() || standalone) return;
+        showInstallCard();
+        if (isApkInstallMode()) setInstallBtn(true);
+        else setInstallBtn(false);
+      });
+
+    window.addEventListener('beforeinstallprompt', function (e) {
+      if (isApkInstallMode()) return;
+      e.preventDefault();
+      deferredPrompt = e;
+      showInstallCard();
+      setInstallBtn(true);
+    });
+
+    function showFindAppHelp() {
+      try { localStorage.setItem('sb-pwa-installed', '1'); } catch (e) { }
+      var isIos = /iphone|ipad|ipod/i.test(navigator.userAgent || '');
+      var modalEl = document.getElementById('sb-pwa-find');
+      var textEl = document.getElementById('sb-pwa-find-text');
+      if (!modalEl || !textEl || !body) return;
+      if (isIos) {
+        textEl.textContent = body.dataset.pwaFindIos || '';
+      } else if (body.dataset.pwaFindAndroidApk && apkUrl) {
+        textEl.textContent = body.dataset.pwaFindAndroidApk;
+      } else {
+        textEl.textContent = body.dataset.pwaFindAndroid || '';
+      }
+      if (window.bootstrap) {
+        window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
+      } else if (body.dataset.pwaInstalled) {
+        toast(body.dataset.pwaInstalled, 'success', 8000);
+      }
+    }
+
+    if (installBtn && !isApkDownloadControl()) {
+      installBtn.addEventListener('click', function () {
+        if (isApkInstallMode()) {
+          window.setTimeout(showFindAppHelp, 400);
+          return;
+        }
+        if (!deferredPrompt) {
+          if (isHttpsInstallContext() && body && body.dataset.pwaInstallMenu) {
+            toast(body.dataset.pwaInstallMenu, 'success', 8000);
+          }
+          return;
+        }
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then(function (choice) {
+          if (choice.outcome === 'accepted') showFindAppHelp();
+          deferredPrompt = null;
+          if (installCard) { installCard.hidden = true; installCard.classList.add('d-none'); }
+        });
+      });
+    }
+
+    if (isApkDownloadControl() && installBtn) {
+      installBtn.addEventListener('click', function () {
+        window.setTimeout(showFindAppHelp, 600);
+      });
+    }
+
+    window.addEventListener('appinstalled', function () {
+      deferredPrompt = null;
+      if (installCard) { installCard.hidden = true; installCard.classList.add('d-none'); }
+      showFindAppHelp();
+    });
+
+    window.setTimeout(function () {
+      if (deferredPrompt || standalone || isApkInstallMode()) return;
+      if (isHttpsInstallContext() && isPhoneLayout() && installBtn && installBtn.disabled) {
+        setInstallBtn(false);
+        installBtn.disabled = false;
+        installBtn.textContent = body && body.dataset.pwaInstallMenu ? body.dataset.pwaInstallMenu : 'Chrome menu → Install app';
+        if (body && body.dataset.pwaHttpsHint) toast(body.dataset.pwaHttpsHint, 'success', 7000);
+      }
+    }, 12000);
   }
 
   window.__sbMotionReady = true; // mark early so the head failsafe does not fire while we start
