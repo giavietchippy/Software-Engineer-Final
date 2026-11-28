@@ -370,7 +370,19 @@ public sealed class OrderServiceTests : IDisposable
         Assert.Equal(205_000m, outcome.Price!.Total);
         var order = await _db.Orders.SingleAsync(o => o.Id == outcome.OrderId);
         Assert.Null(order.VoucherId);
-        Assert.Contains("one voucher", order.VoucherNote);
+        Assert.Equal(VoucherNoteKeys.OnlyOne, order.VoucherNote);
+    }
+
+    [Fact]
+    public async Task Preview_surfaces_unknown_and_inactive_voucher_notes_like_other_cases()
+    {
+        var unknown = await Service().PreviewPriceAsync(Input(vouchers: new[] { "NOPE" }));
+        Assert.True(unknown.Accepted);
+        Assert.Equal(VoucherNoteKeys.NotFound("NOPE"), unknown.Breakdown!.VoucherNote);
+
+        var inactive = await Service().PreviewPriceAsync(Input(vouchers: new[] { "INACTIVE50" }));
+        Assert.True(inactive.Accepted);
+        Assert.Equal(VoucherNoteKeys.Inactive, inactive.Breakdown!.VoucherNote);
     }
 
     [Fact]
@@ -384,7 +396,7 @@ public sealed class OrderServiceTests : IDisposable
         Assert.Equal(0m, outcome.Price!.VoucherDiscount);
         var order = await _db.Orders.SingleAsync(o => o.Id == outcome.OrderId);
         Assert.Null(order.VoucherId);
-        Assert.Contains("not found", order.VoucherNote);
+        Assert.Equal(VoucherNoteKeys.NotFound("NOPE"), order.VoucherNote);
     }
 
     private sealed class FakeClock : IClock

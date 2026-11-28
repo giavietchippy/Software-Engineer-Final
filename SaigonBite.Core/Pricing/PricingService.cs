@@ -78,9 +78,9 @@ public sealed class PricingService
     {
         note = null;
         if (voucher is null) return 0m;
-        if (!voucher.IsActive) { note = "Voucher is not active."; return 0m; }
-        if (today < voucher.ValidFrom || today > voucher.ValidTo) { note = "Voucher is outside its validity dates."; return 0m; }
-        if (s < voucher.MinSubtotal) { note = "Subtotal is below the voucher's minimum."; return 0m; } // checked against S
+        if (!voucher.IsActive) { note = VoucherNoteKeys.Inactive; return 0m; }
+        if (today < voucher.ValidFrom || today > voucher.ValidTo) { note = VoucherNoteKeys.OutsideValidity; return 0m; }
+        if (s < voucher.MinSubtotal) { note = VoucherNoteKeys.BelowMinimum; return 0m; } // checked against S
 
         var basis = s - q;
         if (voucher.Type == VoucherType.Percent)

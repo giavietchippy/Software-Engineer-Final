@@ -11,7 +11,7 @@
         <h1>@L["KitchenTitle"]</h1>
         @if (Model.HasHub)
         {
-            <p>@L["OrderHub"]: <strong>@Model.HubName</strong></p>
+            <p>@L["OrderHub"]: <strong>@CatalogLocalization.HubByDbName(L, Model.HubName)</strong></p>
         }
     </div>
     @if (Model.HasHub)
@@ -65,7 +65,7 @@ else
                             <ul class="sb-staffitems">
                                 @foreach (var line in order.Lines)
                                 {
-                                    <li><span class="sb-qty">@line.Quantity ×</span> <span>@line.ItemName</span></li>
+                                    <li><span class="sb-qty">@line.Quantity ×</span> <span>@CatalogLocalization.MenuItem(L, line.MenuItemId, line.ItemName)</span></li>
                                 }
                             </ul>
 

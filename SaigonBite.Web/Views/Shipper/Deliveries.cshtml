@@ -49,7 +49,7 @@ else
                                 <dd>@order.HotelName / @order.RoomNumber</dd>
                             }
                             <dt>@L["OrderHub"]</dt>
-                            <dd>@order.HubName</dd>
+                            <dd>@CatalogLocalization.HubByDbName(L, order.HubName)</dd>
                             <dt>@L["StaffPayment"]</dt>
                             <dd>
                                 @if (order.Method is { } method)
@@ -62,7 +62,7 @@ else
                         <ul class="sb-staffitems">
                             @foreach (var line in order.Lines)
                             {
-                                <li><span class="sb-qty">@line.Quantity ×</span> <span>@line.ItemName</span></li>
+                                <li><span class="sb-qty">@line.Quantity ×</span> <span>@CatalogLocalization.MenuItem(L, line.MenuItemId, line.ItemName)</span></li>
                             }
                         </ul>
 

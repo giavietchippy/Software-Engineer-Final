@@ -11,8 +11,8 @@
     <div class="sb-cover-shade" aria-hidden="true"></div>
     <a asp-controller="Order" asp-action="Hubs" class="sb-cover-back" aria-label="@L["MenuBack"]">&lsaquo;<span class="d-none d-sm-inline"> @L["MenuBack"]</span></a>
     <div class="sb-cover-text">
-        <h1>@Model.HubName</h1>
-        <p>@L["MenuFor"] <strong>@Model.HubName</strong></p>
+        <h1>@CatalogLocalization.Hub(L, Model.HubId, Model.HubName)</h1>
+        <p>@L["MenuFor"] <strong>@CatalogLocalization.Hub(L, Model.HubId, Model.HubName)</strong></p>
         @* Shown by site.js once /Order/HubLoads answers; nothing is invented before that. *@
         <div class="sb-cover-load" data-menu-load="@Model.HubId" data-loads-url="@Url.Action("HubLoads", "Order")" hidden>
             <span class="sb-cover-loadlabel">@L["HubMenuBusy"]: <strong data-hub-count></strong></span>
@@ -48,19 +48,19 @@ else
         <input type="hidden" name="hubId" value="@Model.HubId" />
         @foreach (var brand in Model.Brands.Where(b => b.Items.Count > 0))
         {
-            <section class="sb-brandblock sb-rise" aria-label="@brand.Name" data-brand-block>
+            <section class="sb-brandblock sb-rise" aria-label="@CatalogLocalization.Brand(L, brand.Id, brand.Name)" data-brand-block>
                 <header>
-                    <h2>@brand.Name</h2>
+                    <h2>@CatalogLocalization.Brand(L, brand.Id, brand.Name)</h2>
                     <span class="sb-pill">@brand.Items.Count</span>
                 </header>
                 @foreach (var item in brand.Items)
                 {
-                    <div class="sb-item" data-item-row data-cat="@item.Category" data-name="@item.Name" data-price="@item.Price.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                    <div class="sb-item" data-item-row data-cat="@item.Category" data-name="@CatalogLocalization.MenuItem(L, item.Id, item.Name)" data-price="@item.Price.ToString(System.Globalization.CultureInfo.InvariantCulture)">
                         <div class="sb-photo" data-img-base="/images/menu/@item.Id" data-img-name="@item.Name">
                             <partial name="_FoodArt" model="item.Category" />
                         </div>
                         <div class="sb-item-info">
-                            <div class="sb-item-name">@item.Name</div>
+                            <div class="sb-item-name">@CatalogLocalization.MenuItem(L, item.Id, item.Name)</div>
                             <div class="sb-item-cat">@L["Category" + item.Category]</div>
                         </div>
                         <div class="sb-price">@item.Price.ToString("N0")&nbsp;₫</div>
@@ -80,7 +80,7 @@ else
 
         <div class="sb-summarybar" id="sb-summary" data-cart-dock="1">
             <div class="sb-sum">
-                <div><small>@L["CartItemsUnit"]</small><strong data-sum-count>0</strong></div>
+                <div><small>@L["MenuSummaryCount"]</small><strong data-sum-count>0</strong></div>
                 <div><small>@L["Subtotal"]</small><strong data-sum-total>0&nbsp;₫</strong></div>
             </div>
             <div class="d-flex gap-2 align-items-center">

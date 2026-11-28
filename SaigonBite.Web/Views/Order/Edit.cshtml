@@ -37,7 +37,7 @@
                             {
                                 <tr>
                                     <td>
-                                        <div class="fw-semibold">@Model.Lines[i].Name</div>
+                                        <div class="fw-semibold">@CatalogLocalization.MenuItem(L, Model.Lines[i].MenuItemId, Model.Lines[i].Name)</div>
                                         <div class="small text-muted">@L["Category" + Model.Lines[i].Category]</div>
                                         <input type="hidden" name="Lines[@i].MenuItemId" value="@Model.Lines[i].MenuItemId" />
                                         <input type="hidden" name="Lines[@i].Name" value="@Model.Lines[i].Name" />

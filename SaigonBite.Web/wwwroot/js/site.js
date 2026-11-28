@@ -367,6 +367,18 @@
     });
   }
 
+  // Distance is server-sealed (hidden DistanceTicket). Changing district must POST Preview.
+  var districtSelect = document.getElementById('District');
+  if (checkout && districtSelect) {
+    districtSelect.addEventListener('change', function () {
+      var previewBtn = checkout.querySelector('button[formaction*="Preview"]');
+      if (!previewBtn || checkout.dataset.submitting === '1') return;
+      stale && stale.classList.remove('show');
+      if (typeof checkout.requestSubmit === 'function') checkout.requestSubmit(previewBtn);
+      else previewBtn.click();
+    });
+  }
+
   // ---------- Show a field group only for one value of a select ----------
   document.querySelectorAll('[data-show-when]').forEach(function (group) {
     var parts = group.dataset.showWhen.split('=');

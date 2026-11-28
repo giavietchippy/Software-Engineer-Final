@@ -85,11 +85,17 @@
                     <select class="form-select" id="District" name="District" data-remember-district>
                         @foreach (var district in Model.Districts)
                         {
-                            <option value="@district.Value" selected="@(district.Value == Model.District ? "selected" : null)">
-                                @DistrictText(district)
-                            </option>
+                            if (district.Value == Model.District)
+                            {
+                                <option value="@district.Value" selected>@DistrictText(district)</option>
+                            }
+                            else
+                            {
+                                <option value="@district.Value">@DistrictText(district)</option>
+                            }
                         }
                     </select>
+                    <p class="form-text small text-muted mb-0">@L["DistrictDistanceHint"]</p>
                 </div>
                 @if (Model.IsTourist)
                 {
@@ -145,7 +151,7 @@
                                   <div class="sb-linecell">
                                     <span class="sb-photo sb-photo-sm" data-img-base="/images/menu/@Model.Lines[i].MenuItemId" data-img-name="@Model.Lines[i].Name"><partial name="_FoodArt" model="Model.Lines[i].Category" /></span>
                                     <div>
-                                        <div class="fw-semibold">@Model.Lines[i].Name</div>
+                                        <div class="fw-semibold">@CatalogLocalization.MenuItem(L, Model.Lines[i].MenuItemId, Model.Lines[i].Name)</div>
                                         <div class="small text-muted">@L["Category" + Model.Lines[i].Category]</div>
                                     </div>
                                   </div>
@@ -232,7 +238,8 @@
                         @if (!string.IsNullOrWhiteSpace(price.VoucherNote))
                         {
                             <div class="alert alert-warning small mt-3 mb-0" role="alert">
-                                @L["VoucherNote"]: @price.VoucherNote
+                                <strong class="d-block">@L["VoucherNote"]</strong>
+                                @VoucherNoteLocalizer.Format(L, price.VoucherNote)
                             </div>
                         }
                     }

@@ -34,7 +34,7 @@ else
                         <th>@L["PlacedAt"]</th>
                         <th>@L["Status"]</th>
                         <th class="text-end">@L["OrderTotal"]</th>
-                        <th class="text-center">@L["Lines"]</th>
+                        <th class="text-center">@L["OrderLineCount"]</th>
                         <th>@L["Address"]</th>
                         <th class="text-end"><span class="visually-hidden">@L["View"]</span></th>
                     </tr>
@@ -43,7 +43,7 @@ else
                     @foreach (var order in Model.Orders)
                     {
                         <tr data-href="@Url.Action("Track", new { id = order.Id })">
-                            <td class="o-id"><span class="sb-ordtile" aria-hidden="true"><partial name="_Scene" model='"kitchen"' /></span><span class="fw-semibold">#@order.Id</span><small class="text-muted">@order.HubName</small></td>
+                            <td class="o-id"><span class="sb-ordtile" aria-hidden="true"><partial name="_Scene" model='"kitchen"' /></span><span class="fw-semibold">#@order.Id</span><small class="text-muted">@CatalogLocalization.HubByDbName(L, order.HubName)</small></td>
                             <td class="o-time text-nowrap">@order.PlacedAt.ToString("dd/MM/yyyy HH:mm")</td>
                             <td class="o-status"><partial name="_StatusBadge" model="order.Status" /></td>
                             <td class="o-total tabular">@order.Total.ToString("N0")&nbsp;₫</td>

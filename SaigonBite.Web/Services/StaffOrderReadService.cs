@@ -5,7 +5,7 @@ using SaigonBite.Web.Data;
 
 namespace SaigonBite.Web.Services;
 
-public sealed record StaffOrderLineDto(string ItemName, string Category, int Quantity);
+public sealed record StaffOrderLineDto(int MenuItemId, string ItemName, string Category, int Quantity);
 
 public sealed record StaffOrderDto(
     int Id, OrderStatus Status, int HubId, string HubName, DateTime PlacedAt, decimal Total,
@@ -113,6 +113,6 @@ public sealed class StaffOrderReadService
             o.DeliveryAddress, o.HotelName, o.RoomNumber,
             payment?.Method, payment?.Status, payment?.CashConfirmed ?? o.CashConfirmed,
             o.AssignedShipperId, o.AssignedShipper?.Identifier,
-            o.Lines.Select(l => new StaffOrderLineDto(l.MenuItem.Name, l.MenuItem.Category, l.Quantity)).ToList());
+            o.Lines.Select(l => new StaffOrderLineDto(l.MenuItemId, l.MenuItem.Name, l.MenuItem.Category, l.Quantity)).ToList());
     }
 }
