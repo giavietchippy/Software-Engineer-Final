@@ -197,6 +197,34 @@ The variable is ignored when `ASPNETCORE_ENVIRONMENT=Production`, and an invalid
 falls back to `SystemClock`. The old `DemoClock:LocalTime` setting is no longer read. New tests assert
 that the default resolution is `SystemClock`; no Core class is involved.
 
+## Windows desktop application
+
+SaigonBite can run as a **PC app** (not only in the browser): a small **WPF + WebView2** shell starts `SaigonBite.Web` on `127.0.0.1`, opens it in a resizable window, and stops the server when you close the app.
+
+```
+$env:DOTNET_ROLL_FORWARD = 'Major'
+dotnet run --project SaigonBite.Desktop
+```
+
+If the site is already running at `http://127.0.0.1:5170`, the desktop window attaches to that instance instead of starting a second server. Payment redirects (MoMo, VNPay, …) open in your default browser; in-app pages stay inside the window.
+
+**Requires:** [.NET 8 SDK](https://dotnet.microsoft.com/download) and [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) (preinstalled on most Windows 11 / updated Windows 10 machines).
+
+Project: `SaigonBite.Desktop` (included in `SaigonBite.sln`).
+
+## Phone and tablet (PWA)
+
+The web UI is **mobile-first**: bottom tab bar, safe-area insets for notched phones, and touch-sized controls.
+
+To use it like an app on a phone:
+
+1. **Same Wi‑Fi (browser only):** `scripts\run-web.cmd` — open the printed `http://192.168.x.x:5170` on the phone. If blocked, run `scripts\open-lan-firewall.cmd` as Administrator.
+2. **HTTPS + install (recommended):** `scripts\run-web-installable.cmd` — install [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/) once (`winget install --id Cloudflare.cloudflared`). Copy the `https://….trycloudflare.com` URL to the phone and keep the tunnel window open.
+3. **Android APK from the site:** on the tunnel URL, tap **Install app** (downloads `saigonbite.apk`). After a new tunnel URL, run `scripts\rebuild-phone-apk.cmd` on the PC and install again. Local SDK build: `scripts\build-apk-debug.cmd`; without SDK: `scripts\get-apk-pwabuilder.cmd`. Details: [`docs/ANDROID-APK.md`](docs/ANDROID-APK.md).
+4. **iPhone:** open the HTTPS link in Safari and use the browser’s add-to-home flow.
+
+Files: `wwwroot/manifest.webmanifest`, `wwwroot/sb-sw.js`, `wwwroot/offline.html`, icons under `wwwroot/icons/` (regenerate with `scripts/generate-pwa-icons.ps1`). Installed mode uses `display: standalone`; the manifest also defines quick links to **Order** and **My orders**.
+
 ## Real HTTP smoke check
 
 `HttpSmokeTests` drives the MVC pipeline with `WebApplicationFactory` (real antiforgery token and

@@ -300,4 +300,20 @@
   <data name="HomeKitchenOpen" xml:space="preserve"><value>Mở đơn hàng của bếp</value></data>
   <data name="HomeShipperOpen" xml:space="preserve"><value>Mở đơn giao của tôi</value></data>
   <data name="ConfirmFailDelivery" xml:space="preserve"><value>Đánh dấu đơn giao không thành công? Thao tác không thể hoàn tác.</value></data>
+  <data name="PwaInstallTitle" xml:space="preserve"><value>Cài đặt trên điện thoại</value></data>
+  <data name="PwaInstallBody" xml:space="preserve"><value>Thêm SaigonBite ra màn hình chính để đặt món toàn màn hình như ứng dụng.</value></data>
+  <data name="PwaInstallBodyHttps" xml:space="preserve"><value>Trên link Cloudflare, chạm Cài ứng dụng bên dưới. Duyệt một trang trước nếu nút vẫn xám.</value></data>
+  <data name="PwaInstallBodyApk" xml:space="preserve"><value>Chạm Cài ứng dụng để tải SaigonBite cho Android, rồi mở file để cài.</value></data>
+  <data name="PwaInstallWait" xml:space="preserve"><value>Đang chuẩn bị cài…</value></data>
+  <data name="PwaInstallMenuFallback" xml:space="preserve"><value>Chrome ⋮ → Cài ứng dụng</value></data>
+  <data name="PwaInstallHttpsHint" xml:space="preserve"><value>Tải file saigonbite.apk — mở trong Tải xuống và cho phép Cài đặt.</value></data>
+  <data name="PwaFindAndroidApk" xml:space="preserve"><value>Đang tải xuống. Mở Tải xuống (hoặc thông báo), chạm saigonbite.apk, cho phép cài từ nguồn không xác định nếu được hỏi, rồi Cài đặt. Mở SaigonBite trong danh sách ứng dụng.</value></data>
+  <data name="PwaInstallButton" xml:space="preserve"><value>Cài ứng dụng</value></data>
+  <data name="PwaInstalled" xml:space="preserve"><value>Đã cài SaigonBite.</value></data>
+  <data name="PwaFindTitle" xml:space="preserve"><value>SaigonBite ở đâu?</value></data>
+  <data name="PwaFindAndroid" xml:space="preserve"><value>Cài xong. Vuốt lên → danh sách ứng dụng → tìm SaigonBite (icon cam).</value></data>
+  <data name="PwaFindIos" xml:space="preserve"><value>Cài xong. Mở SaigonBite từ màn hình chính.</value></data>
+  <data name="PwaFindTunnelNote" xml:space="preserve"><value>Nếu bạn khởi động lại tunnel trên PC, mở link https mới và cài lại — icon cũ có thể trỏ địa chỉ đã hết hạn.</value></data>
+  <data name="PwaInAppTitle" xml:space="preserve"><value>Bạn đang mở SaigonBite từ ứng dụng đã cài</value></data>
+  <data name="PwaInAppBody" xml:space="preserve"><value>Giữ cửa sổ tunnel trên PC mở khi đặt món.</value></data>
 </root>

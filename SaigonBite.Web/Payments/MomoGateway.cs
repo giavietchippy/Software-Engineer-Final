@@ -10,12 +10,12 @@ public sealed class MomoGateway
 {
     private readonly HttpClient _http;
     private readonly MomoOptions _opt;
-    private readonly PaymentGatewayOptions _root;
+    private readonly PublicSiteRoot _site;
 
-    public MomoGateway(HttpClient http, IOptions<PaymentGatewayOptions> options)
+    public MomoGateway(HttpClient http, PublicSiteRoot site, IOptions<PaymentGatewayOptions> options)
     {
         _http = http;
-        _root = options.Value;
+        _site = site;
         _opt = options.Value.Momo;
     }
 
@@ -31,12 +31,13 @@ public sealed class MomoGateway
             throw new InvalidOperationException("MoMo sandbox credentials are not configured.");
 
         var amount = (long)amountVnd;
+        var baseUrl = _site.GetBaseUrl();
         var redirectUrl = !string.IsNullOrWhiteSpace(_opt.RedirectUrlOverride)
             ? _opt.RedirectUrlOverride.Trim()
-            : $"{_root.PublicBaseUrl.TrimEnd('/')}{_opt.ReturnPath}";
+            : $"{baseUrl}{_opt.ReturnPath}";
         var ipnUrl = !string.IsNullOrWhiteSpace(_opt.IpnUrlOverride)
             ? _opt.IpnUrlOverride.Trim()
-            : $"{_root.PublicBaseUrl.TrimEnd('/')}{_opt.IpnPath}";
+            : $"{baseUrl}{_opt.IpnPath}";
         if (Uri.TryCreate(redirectUrl, UriKind.Absolute, out var returnUri) && returnUri.IsLoopback)
         {
             throw new InvalidOperationException(

@@ -1,6 +1,8 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.StaticFiles;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.Extensions.Options;
 using Microsoft.AspNetCore.Identity;
@@ -10,8 +12,8 @@ using Microsoft.Extensions.DependencyInjection;
 using SaigonBite.Core;
 using SaigonBite.Core.Payments;
 using SaigonBite.Core.Pricing;
-using Microsoft.Extensions.Options;
 using SaigonBite.Web.Data;
+using SaigonBite.Web.Hosting;
 using SaigonBite.Web.Payments;
 using SaigonBite.Web.Services;
 
@@ -64,7 +66,10 @@ builder.Services.AddDbContext<SaigonBiteDbContext>(options =>
 
 // Core business services stay in SaigonBite.Core; controllers only call services (architecture rule).
 builder.Services.AddSingleton<PricingService>();                       // BR1-BR11
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton<PublicSiteRoot>();
 builder.Services.AddSaigonBitePaymentStrategies(builder.Configuration);  // BR13: Mock or Live sandbox
+builder.Services.AddSingleton<IPostConfigureOptions<PaymentGatewayOptions>, LanPublicBaseUrlPostConfigure>();
 builder.Services.AddScoped<SettingsService>();                        // FR-D14, BR5
 builder.Services.AddScoped<OrderReadService>();                       // A-09: detail/history ignore soft-delete filters
 builder.Services.AddScoped<ReportService>();                          // R1, R2
@@ -93,6 +98,11 @@ builder.Services.AddScoped<LoginService>();                            // BR18, 
 builder.Services.AddScoped<DemoDataSeeder>();                          // N-01: CLI-only dev seed
 builder.Services.AddScoped<SeedUserInitializer>();                      // N-02: real hashes; env-only passwords in Production
 
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+});
+
 var app = builder.Build();
 
 var paymentOpts = app.Services.GetRequiredService<IOptions<PaymentGatewayOptions>>().Value;
@@ -102,6 +112,7 @@ Console.WriteLine($"  PublicBaseUrl: {paymentOpts.PublicBaseUrl}");
 Console.WriteLine(paymentOpts.Mode.Equals("Live", StringComparison.OrdinalIgnoreCase)
     ? "  Order + MoMo/VNPay/PayPal → browser leaves site. Guide: scripts/LIVE-PAYMENTS.txt"
     : "  To redirect at checkout: set Payments:Mode to Live in appsettings.Development.json");
+LanHosting.WriteStartupBanner(app.Environment.IsDevelopment(), app.Configuration, paymentOpts);
 
 // N-02: finalise seed hashes; in Production only SAIGONBITE_SEED_*_PASSWORD is used (missing = skip + warn).
 using (var scope = app.Services.CreateScope())
@@ -110,6 +121,7 @@ using (var scope = app.Services.CreateScope())
 }
 
 // Configure the HTTP request pipeline.
+app.UseForwardedHeaders();
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
@@ -117,8 +129,59 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
-app.UseHttpsRedirection();
-app.UseStaticFiles();
+// LAN phones use plain HTTP in dev; HTTPS redirection would send them to an untrusted dev cert.
+var lanServing = LanHosting.IsEnabled(app.Configuration);
+if (!app.Environment.IsDevelopment() || !lanServing)
+    app.UseHttpsRedirection();
+var staticFiles = new FileExtensionContentTypeProvider();
+staticFiles.Mappings[".webmanifest"] = "application/manifest+json";
+staticFiles.Mappings[".apk"] = "application/vnd.android.package-archive";
+
+app.Use(async (context, next) =>
+{
+    if (!HttpMethods.IsGet(context.Request.Method))
+    {
+        await next();
+        return;
+    }
+
+    var path = context.Request.Path.Value ?? string.Empty;
+    if (!path.Equals("/downloads/saigonbite.apk", StringComparison.OrdinalIgnoreCase)
+        && !path.Equals("/install/app", StringComparison.OrdinalIgnoreCase))
+    {
+        await next();
+        return;
+    }
+
+    var apkPath = Path.Combine(app.Environment.WebRootPath, "downloads", "saigonbite.apk");
+    if (!File.Exists(apkPath))
+    {
+        context.Response.StatusCode = StatusCodes.Status404NotFound;
+        return;
+    }
+
+    context.Response.ContentType = "application/vnd.android.package-archive";
+    context.Response.Headers.ContentDisposition = "attachment; filename=\"saigonbite.apk\"";
+    context.Response.Headers.CacheControl = "no-store";
+    await context.Response.SendFileAsync(apkPath);
+});
+
+app.UseStaticFiles(new StaticFileOptions { ContentTypeProvider = staticFiles });
+
+app.Use(async (context, next) =>
+{
+    var path = context.Request.Path.Value ?? string.Empty;
+    if (path.Equals("/sb-sw.js", StringComparison.OrdinalIgnoreCase)
+        || path.Equals("/manifest.webmanifest", StringComparison.OrdinalIgnoreCase))
+    {
+        context.Response.OnStarting(() =>
+        {
+            context.Response.Headers.CacheControl = "no-cache";
+            return Task.CompletedTask;
+        });
+    }
+    await next();
+});
 app.UseRequestLocalization(app.Services.GetRequiredService<IOptions<RequestLocalizationOptions>>().Value);
 app.UseRouting();
 

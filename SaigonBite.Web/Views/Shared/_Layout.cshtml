@@ -1,3 +1,4 @@
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment WebHost
 @{
     var returnUrl = Context.Request.Path + Context.Request.QueryString;
     var controller = (ViewContext.RouteData.Values["controller"] as string ?? string.Empty);
@@ -48,13 +49,40 @@
         tabs.Add(("NavRegister", Url.Action("Register", "Account") ?? "/", "plus", controller == "Account" && action == "Register"));
     }
     var tabIndex = tabs.FindIndex(t => t.Active);
+    var host = Context.Request.Host.Host;
+    var isLocalHost = host.Contains("localhost", StringComparison.OrdinalIgnoreCase)
+        || host.Contains("127.0.0.1", StringComparison.OrdinalIgnoreCase);
+  // Phone sees HTTPS on trycloudflare; Kestrel behind cloudflared may still be HTTP without forwarded headers.
+    var isInstallHost = !isLocalHost && (
+        Context.Request.IsHttps
+        || host.Contains("trycloudflare.com", StringComparison.OrdinalIgnoreCase)
+        || host.Contains("cfargotunnel.com", StringComparison.OrdinalIgnoreCase));
+    var pwaHttpsInstall = isInstallHost;
+    var pwaApkOnDisk = System.IO.File.Exists(System.IO.Path.Combine(WebHost.WebRootPath, "downloads", "saigonbite.apk"));
+    var pwaApkInstall = pwaHttpsInstall && pwaApkOnDisk;
+    var apkScheme = Context.Request.IsHttps ? "https" : "http";
+    if (host.Contains("trycloudflare.com", StringComparison.OrdinalIgnoreCase)
+        || host.Contains("cfargotunnel.com", StringComparison.OrdinalIgnoreCase))
+        apkScheme = "https";
+    var pwaApkUrl = pwaApkInstall
+        ? $"{apkScheme}://{Context.Request.Host}{Url.Content("~/install/app")}"
+        : string.Empty;
+    var isAndroidUa = Context.Request.Headers.UserAgent.ToString().Contains("Android", StringComparison.OrdinalIgnoreCase);
 }
 <!DOCTYPE html>
-<html lang="@lang">
+<html lang="@lang" class="@(pwaApkInstall && isAndroidUa ? "sb-android-apk" : null)">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#D43B10" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="SaigonBite" />
+    <meta name="format-detection" content="telephone=no" />
     <title>@ViewData["Title"] - @L["NavBrand"]</title>
+    <link rel="manifest" href="~/manifest.webmanifest" asp-append-version="true" />
+    <link rel="apple-touch-icon" href="~/icons/apple-touch-icon.png" asp-append-version="true" />
     <script type="importmap"></script>
     @* Progressive enhancement: motion styles only apply when this class is set. If site.js fails to
        start within 3 s the failsafe class shows everything again, so content is never stuck hidden. *@
@@ -63,7 +91,17 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/SaigonBite.Web.styles.css" asp-append-version="true" />
 </head>
-<body>
+<body
+    data-pwa-install="@L["PwaInstallButton"]"
+    data-pwa-installed="@L["PwaInstalled"]"
+    data-pwa-find-android="@L["PwaFindAndroid"]"
+    data-pwa-find-ios="@L["PwaFindIos"]"
+    data-pwa-install-wait="@L["PwaInstallWait"]"
+    data-pwa-install-ready="@L["PwaInstallButton"]"
+    data-pwa-install-menu="@L["PwaInstallMenuFallback"]"
+    data-pwa-https-hint="@L["PwaInstallHttpsHint"]"
+    data-pwa-apk-url="@pwaApkUrl"
+    data-pwa-find-android-apk="@L["PwaFindAndroidApk"]">
     <div class="sb-progress" id="sb-progress" aria-hidden="true"><span></span></div>
     <div class="sb-bg" aria-hidden="true">
         <span class="sb-blob sb-blob-1"></span><span class="sb-blob sb-blob-2"></span><span class="sb-blob sb-blob-3"></span>
@@ -176,6 +214,26 @@
     </header>
 
     <div class="container-xl px-3 px-md-4 py-4 sb-main">
+        <section class="sb-pwa-card card mb-3 @(pwaApkInstall ? "sb-pwa-card--apk d-block" : "d-md-none") @(pwaHttpsInstall ? "" : "d-none")" id="sb-pwa-install-card" hidden="@(pwaApkInstall ? null : (pwaHttpsInstall ? null : "hidden"))" aria-labelledby="sb-pwa-install-title" data-sb-apk-card="@(pwaApkInstall ? "1" : null)">
+            <div class="card-body py-3">
+                <h2 class="h6 mb-1" id="sb-pwa-install-title">@L["PwaInstallTitle"]</h2>
+                <p class="text-muted small mb-2" id="sb-pwa-install-body">@(pwaApkInstall ? L["PwaInstallBodyApk"] : L["PwaInstallBodyHttps"])</p>
+                @if (pwaApkInstall && !string.IsNullOrEmpty(pwaApkUrl))
+                {
+                    <a class="btn btn-primary w-100" id="sb-pwa-install-btn" href="@pwaApkUrl" rel="noopener" data-sb-apk-download="1">@L["PwaInstallButton"]</a>
+                    <p class="text-muted small mb-0 mt-2" id="sb-pwa-install-status">@L["PwaInstallHttpsHint"]</p>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-primary w-100" id="sb-pwa-install-btn" disabled="disabled">@L["PwaInstallWait"]</button>
+                    <p class="text-muted small mb-0 mt-2 d-none" id="sb-pwa-install-status"></p>
+                }
+            </div>
+        </section>
+        <section class="alert alert-success py-2 px-3 mb-3 d-none" id="sb-in-app" hidden role="status">
+            <strong>@L["PwaInAppTitle"]</strong>
+            <p class="small mb-0 mt-1">@L["PwaInAppBody"]</p>
+        </section>
         <main role="main" class="sb-page">
             @if (adminShell)
             {
@@ -240,6 +298,24 @@
     <button type="button" class="sb-top" id="sb-top" aria-label="@L["BackToTop"]" hidden>&uarr;</button>
 
     <div class="sb-toasts" id="sb-toasts" aria-live="polite" data-close-label="@L["Close"]"></div>
+
+    <div class="modal fade" id="sb-pwa-find" tabindex="-1" aria-labelledby="sb-pwa-find-title" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header border-0 pb-0">
+                    <h2 class="modal-title h5" id="sb-pwa-find-title">@L["PwaFindTitle"]</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@L["Close"]"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-2" id="sb-pwa-find-text"></p>
+                    <p class="text-muted small mb-0">@L["PwaFindTunnelNote"]</p>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-primary" data-bs-dismiss="modal">@L["ConfirmYes"]</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <div class="modal fade" id="sb-confirm" tabindex="-1" aria-labelledby="sb-confirm-title" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">

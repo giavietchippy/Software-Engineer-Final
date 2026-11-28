@@ -10,12 +10,12 @@ public sealed class PayPalGateway
 {
     private readonly HttpClient _http;
     private readonly PayPalOptions _opt;
-    private readonly PaymentGatewayOptions _root;
+    private readonly PublicSiteRoot _site;
 
-    public PayPalGateway(HttpClient http, IOptions<PaymentGatewayOptions> options)
+    public PayPalGateway(HttpClient http, PublicSiteRoot site, IOptions<PaymentGatewayOptions> options)
     {
         _http = http;
-        _root = options.Value;
+        _site = site;
         _opt = options.Value.PayPal;
     }
 
@@ -43,8 +43,8 @@ public sealed class PayPalGateway
             },
             application_context = new
             {
-                return_url = $"{_root.PublicBaseUrl.TrimEnd('/')}{_opt.ReturnPath}",
-                cancel_url = $"{_root.PublicBaseUrl.TrimEnd('/')}{_opt.CancelPath}",
+                return_url = $"{_site.GetBaseUrl()}{_opt.ReturnPath}",
+                cancel_url = $"{_site.GetBaseUrl()}{_opt.CancelPath}",
                 brand_name = "SaigonBite",
                 user_action = "PAY_NOW"
             }

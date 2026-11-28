@@ -9,12 +9,12 @@ namespace SaigonBite.Web.Payments;
 
 public sealed class VnPayGateway
 {
-    private readonly PaymentGatewayOptions _root;
+    private readonly PublicSiteRoot _site;
     private readonly VnPayOptions _vn;
 
-    public VnPayGateway(IOptions<PaymentGatewayOptions> options)
+    public VnPayGateway(PublicSiteRoot site, IOptions<PaymentGatewayOptions> options)
     {
-        _root = options.Value;
+        _site = site;
         _vn = options.Value.VnPay;
     }
 
@@ -90,7 +90,7 @@ public sealed class VnPayGateway
     }
 
     private string ReturnUrl() =>
-        $"{_root.PublicBaseUrl.TrimEnd('/')}{_vn.ReturnPath}";
+        $"{_site.GetBaseUrl()}{_vn.ReturnPath}";
 
     private static string HmacSha512(string key, string data)
     {

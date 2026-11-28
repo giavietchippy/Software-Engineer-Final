@@ -63,4 +63,4 @@ TROUBLE
 - Still no redirect → Mode is still Mock or app not restarted
 - MoMo 403 → use ngrok PublicBaseUrl; keys must be Test environment
 - Error on checkout red box → read message; fix keys or URLs
-- Full tests: scripts\test-all.cmd
+- Full tests: dotnet test SaigonBite.sln

@@ -1,0 +1,9 @@
+﻿{
+    "appId":  "com.saigonbite.app",
+    "webDir":  "www",
+    "appName":  "SaigonBite",
+    "server":  {
+                   "cleartext":  true,
+                   "url":  "https://reads-six-debut-ultimate.trycloudflare.com"
+               }
+}
