@@ -42,6 +42,7 @@
     <a asp-controller="Order" asp-action="Menu" asp-route-hubId="@Model.HubId" class="btn btn-outline-secondary">@L["CheckoutBack"]</a>
 </div>
 
+<div id="sb-checkout-alerts" aria-live="polite">
 @if (!string.IsNullOrWhiteSpace(Model.Error))
 {
     <div class="alert alert-danger" role="alert">@ErrorText()</div>
@@ -58,12 +59,14 @@
         </ul>
     </div>
 }
-@if (!Model.HasPaymentMethods)
+@if (!Model.HasPaymentMethods && Model.Breakdown is not null)
 {
     <div class="alert alert-warning" role="alert">@L["ErrorPayment"]</div>
 }
+</div>
 
-<form asp-action="Place" method="post" id="checkout-form" class="sb-co">
+<form asp-action="Place" method="post" id="checkout-form" class="sb-co"
+      data-preview-fail="@L["ErrorGeneric"].Value">
     <input type="hidden" name="HubId" value="@Model.HubId" />
     <input type="hidden" name="IsTourist" value="@Model.IsTourist" />
     @* A-06: opaque server-signed ticket. Plain input (not asp-for) so a stale posted value is never echoed. *@
@@ -146,7 +149,7 @@
                         }
                         @for (var i = 0; i < Model.Lines.Count; i++)
                         {
-                            <tr>
+                            <tr data-checkout-line data-unit-price="@Model.Lines[i].UnitPrice.ToString(System.Globalization.CultureInfo.InvariantCulture)">
                                 <td>
                                   <div class="sb-linecell">
                                     <span class="sb-photo sb-photo-sm" data-img-base="/images/menu/@Model.Lines[i].MenuItemId" data-img-name="@Model.Lines[i].Name"><partial name="_FoodArt" model="Model.Lines[i].Category" /></span>
@@ -158,7 +161,7 @@
                                     <input type="hidden" name="Lines[@i].MenuItemId" value="@Model.Lines[i].MenuItemId" />
                                     <input type="hidden" name="Lines[@i].Name" value="@Model.Lines[i].Name" />
                                     <input type="hidden" name="Lines[@i].Category" value="@Model.Lines[i].Category" />
-                                    <input type="hidden" name="Lines[@i].UnitPrice" value="@Model.Lines[i].UnitPrice" />
+                                    <input type="hidden" name="Lines[@i].UnitPrice" value="@Model.Lines[i].UnitPrice.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
                                 </td>
                                 <td class="text-end tabular">@Money(Model.Lines[i].UnitPrice)</td>
                                 <td class="text-center">
@@ -170,7 +173,7 @@
                                         <button type="button" data-step="1" aria-label="+ @Model.Lines[i].Name">+</button>
                                     </div>
                                 </td>
-                                <td class="text-end tabular fw-semibold">@Money(Model.Lines[i].UnitPrice * Model.Lines[i].Quantity)</td>
+                                <td class="text-end tabular fw-semibold" data-line-total>@Money(Model.Lines[i].UnitPrice * Model.Lines[i].Quantity)</td>
                             </tr>
                         }
                     </tbody>
@@ -223,6 +226,8 @@
             <div class="card mb-3 sb-co-card">
                 <div class="card-header">@L["PriceBreakdown"]</div>
                 <div class="card-body">
+                    @* Mirrored from #sb-checkout-alerts by site.js after each live Preview (BR1, BR13, BR12). *@
+                    <div id="sb-checkout-notices" class="sb-checkout-notices mb-3" aria-live="assertive" hidden></div>
                     @if (Model.Breakdown is { } price)
                     {
                         <dl class="mb-0">

@@ -847,6 +847,7 @@ body.sb-cart-active .sb-page { transform: none !important; }
 .sb-co-pay { order: 4; } .sb-co-price { order: 5; } .sb-placebar { order: 6; }
 .sb-co-card { border-radius: 16px; }
 .sb-co-price.sb-price-card { position: static; }
+.sb-checkout-notices:not([hidden]) .alert:last-child { margin-bottom: 0; }
 .sb-linecell { display: flex; align-items: center; gap: .65rem; }
 .sb-photo-sm { width: 3rem; flex: none; border-radius: 10px; border: 0; }
 .sb-photo-sm svg { width: 62%; height: 62%; }

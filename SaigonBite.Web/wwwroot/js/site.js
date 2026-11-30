@@ -355,15 +355,246 @@
     topBtn.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' }); });
   }
 
-  // ---------- Checkout: warn when shown prices are older than the form ----------
+  // ---------- Checkout: line totals, draft persistence, re-price on quantity/district ----------
   var stale = document.getElementById('sb-stale');
   var checkout = document.getElementById('checkout-form');
-  if (stale && checkout) {
+  var previewTimer = null;
+  var checkoutPreviewInFlight = false;
+
+  function checkoutHubId() {
+    if (!checkout) return null;
+    var hub = checkout.querySelector('input[name="HubId"]');
+    return hub ? hub.value : null;
+  }
+
+  function checkoutDraftKey() {
+    var hub = checkoutHubId();
+    return hub ? 'sb-checkout-draft-v1-' + hub : null;
+  }
+
+  function readCheckoutDraft() {
+    var key = checkoutDraftKey();
+    if (!key) return null;
+    try {
+      var raw = sessionStorage.getItem(key);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+
+  function syncMenuCartFromCheckout() {
+    var hub = checkoutHubId();
+    if (!hub) return;
+    var cart = {};
+    checkout.querySelectorAll('[data-checkout-line]').forEach(function (row) {
+      var idIn = row.querySelector('input[name$=".MenuItemId"]');
+      var qIn = row.querySelector('input[name$=".Quantity"]');
+      if (!idIn || !qIn) return;
+      var q = parseInt(qIn.value, 10) || 0;
+      if (q > 0) cart[idIn.value] = q;
+    });
+    try { sessionStorage.setItem(menuCartKey(hub), JSON.stringify(cart)); } catch (e) { }
+  }
+
+  function saveCheckoutDraft() {
+    if (!checkout) return;
+    var key = checkoutDraftKey();
+    if (!key) return;
+    var pay = checkout.querySelector('input[name="PaymentMethod"]:checked');
+    var draft = {
+      deliveryAddress: (checkout.querySelector('#DeliveryAddress') || {}).value || '',
+      district: (checkout.querySelector('#District') || {}).value || '',
+      hotelName: (checkout.querySelector('#HotelName') || {}).value || '',
+      roomNumber: (checkout.querySelector('#RoomNumber') || {}).value || '',
+      voucherCode: (checkout.querySelector('#VoucherCode') || {}).value || '',
+      paymentMethod: pay ? pay.value : ''
+    };
+    try { sessionStorage.setItem(key, JSON.stringify(draft)); } catch (e) { }
+  }
+
+  function applyCheckoutDraft() {
+    if (!checkout) return;
+    var draft = readCheckoutDraft();
+    if (!draft) return;
+    var addr = checkout.querySelector('#DeliveryAddress');
+    if (addr && draft.deliveryAddress) addr.value = draft.deliveryAddress;
+    var dist = checkout.querySelector('#District');
+    if (dist && draft.district) {
+      var has = Array.prototype.some.call(dist.options, function (o) { return o.value === draft.district; });
+      if (has) dist.value = draft.district;
+    }
+    var hotel = checkout.querySelector('#HotelName');
+    if (hotel && draft.hotelName) hotel.value = draft.hotelName;
+    var room = checkout.querySelector('#RoomNumber');
+    if (room && draft.roomNumber) room.value = draft.roomNumber;
+    var voucher = checkout.querySelector('#VoucherCode');
+    if (voucher && draft.voucherCode) voucher.value = draft.voucherCode;
+    // Quantities come from the server cart only (TempData). Restoring client-side qty here
+    // re-applied invalid baskets after lobby → checkout when preview had failed (BR1).
+    if (draft.paymentMethod) {
+      var pay = checkout.querySelector('input[name="PaymentMethod"][value="' + draft.paymentMethod + '"]');
+      if (pay) pay.checked = true;
+    }
+  }
+
+  function updateCheckoutLineTotal(row) {
+    if (!row) return;
+    var qIn = row.querySelector('input[name$=".Quantity"]');
+    var totalCell = row.querySelector('[data-line-total]');
+    if (!qIn || !totalCell) return;
+    var price = parseFloat(row.dataset.unitPrice || row.querySelector('input[name$=".UnitPrice"]')?.value) || 0;
+    var qty = parseInt(qIn.value, 10) || 0;
+    totalCell.textContent = fmt.format(Math.round(price * qty)) + '\u00a0\u20ab';
+  }
+
+  function checkoutPreviewUrl() {
+    if (!checkout) return null;
+    var btn = checkout.querySelector('button[formaction*="Preview"]')
+      || checkout.querySelector('button[formaction*="preview"]');
+  return btn ? btn.getAttribute('formaction') : null;
+  }
+
+  var lastCheckoutAlertHtml = '';
+
+  function syncCheckoutNotices(announce) {
+    var curAlerts = document.getElementById('sb-checkout-alerts');
+    var notices = document.getElementById('sb-checkout-notices');
+    if (!notices) return;
+    var html = curAlerts ? curAlerts.innerHTML.trim() : '';
+    notices.innerHTML = html;
+    var first = notices.querySelector('.alert-danger, .alert-warning');
+    notices.hidden = !html;
+    if (!html) {
+      lastCheckoutAlertHtml = '';
+      return;
+    }
+    var changed = html !== lastCheckoutAlertHtml;
+    lastCheckoutAlertHtml = html;
+    if (!announce || !changed) return;
+    try { notices.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' }); } catch (e) { }
+    if (first && window.sbToast) {
+      var kind = first.classList.contains('alert-danger') ? 'error' : 'warning';
+      window.sbToast(first.textContent.replace(/\s+/g, ' ').trim(), kind, 7000);
+    }
+  }
+
+  function refreshCheckoutPriceFromHtml(html) {
+    var doc = new DOMParser().parseFromString(html, 'text/html');
+    var newForm = doc.getElementById('checkout-form');
+    if (!newForm) return false;
+
+    var newAlerts = doc.getElementById('sb-checkout-alerts');
+    var curAlerts = document.getElementById('sb-checkout-alerts');
+    if (newAlerts && curAlerts) curAlerts.innerHTML = newAlerts.innerHTML;
+    syncCheckoutNotices(true);
+
+    var newTicket = newForm.querySelector('input[name="DistanceTicket"]');
+    var ticket = checkout.querySelector('input[name="DistanceTicket"]');
+    if (newTicket && ticket) ticket.value = newTicket.value;
+
+    var newPrice = doc.querySelector('.sb-co-price');
+    var curPrice = checkout.querySelector('.sb-co-price');
+    if (newPrice && curPrice) curPrice.innerHTML = newPrice.innerHTML;
+
+    var newPay = doc.querySelector('.sb-co-pay');
+    var curPay = checkout.querySelector('.sb-co-pay');
+    if (newPay && curPay) curPay.innerHTML = newPay.innerHTML;
+
+    var newPlaceTotal = doc.querySelector('.sb-placebar .sb-placetotal strong');
+    var curPlaceTotal = document.querySelector('.sb-placebar .sb-placetotal strong');
+    if (newPlaceTotal && curPlaceTotal) curPlaceTotal.textContent = newPlaceTotal.textContent;
+
+    var newPlaceBtn = doc.querySelector('.sb-placebar button[type="submit"]');
+    var curPlaceBtn = document.querySelector('.sb-placebar button[type="submit"]');
+    if (newPlaceBtn && curPlaceBtn) {
+      curPlaceBtn.disabled = newPlaceBtn.hasAttribute('disabled');
+    }
+
+    var priced = !doc.querySelector('.sb-co-price .alert-info');
+    if (priced) syncMenuCartFromCheckout();
+
+    stale = document.getElementById('sb-stale');
+    if (stale) stale.classList.remove('show');
+    saveCheckoutDraft();
+    return true;
+  }
+
+  function runCheckoutPreview() {
+    if (!checkout || checkoutPreviewInFlight) return;
+    var url = checkoutPreviewUrl();
+    if (!url) return;
+    checkoutPreviewInFlight = true;
+    saveCheckoutDraft();
+    if (stale) stale.classList.add('show');
+
+    var formData = new FormData(checkout);
+    fetch(url, {
+      method: 'POST',
+      body: formData,
+      credentials: 'same-origin',
+      headers: { Accept: 'text/html' }
+    }).then(function (r) {
+      if (!r.ok) throw new Error('preview');
+      return r.text();
+    }).then(function (html) {
+      if (!refreshCheckoutPriceFromHtml(html)) throw new Error('preview');
+    }).catch(function () {
+      stale = document.getElementById('sb-stale');
+      if (stale) stale.classList.add('show');
+      if (window.sbToast) window.sbToast(checkout.dataset.previewFail || 'Could not refresh the price. Try Apply voucher.', 'error');
+    }).finally(function () {
+      checkoutPreviewInFlight = false;
+    });
+  }
+
+  function scheduleCheckoutPreview() {
+    if (!checkout) return;
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(runCheckoutPreview, 350);
+  }
+
+  if (checkout) {
+    checkout.querySelectorAll('[data-checkout-line]').forEach(updateCheckoutLineTotal);
+    applyCheckoutDraft();
+    if (checkout.querySelector('[data-checkout-line]')) saveCheckoutDraft();
+    var alertBox = document.getElementById('sb-checkout-alerts');
+    lastCheckoutAlertHtml = alertBox ? (alertBox.innerHTML || '').trim() : '';
+    syncCheckoutNotices(false);
+
     checkout.addEventListener('input', function (e) {
-      if (e.target.name !== 'PaymentMethod') stale.classList.add('show');
+      var t = e.target;
+      if (!t || !t.name) return;
+      if (t.name.indexOf('.Quantity') !== -1) {
+        updateCheckoutLineTotal(t.closest('[data-checkout-line]'));
+        scheduleCheckoutPreview();
+        return;
+      }
+      if (t.name !== 'PaymentMethod') {
+        stale && stale.classList.add('show');
+        saveCheckoutDraft();
+      }
     });
     checkout.addEventListener('change', function (e) {
-      if (e.target.name !== 'PaymentMethod') stale.classList.add('show');
+      var t = e.target;
+      if (!t || !t.name) return;
+      if (t.name.indexOf('.Quantity') !== -1) {
+        updateCheckoutLineTotal(t.closest('[data-checkout-line]'));
+        scheduleCheckoutPreview();
+        return;
+      }
+      if (t.name === 'PaymentMethod') {
+        saveCheckoutDraft();
+        return;
+      }
+      stale && stale.classList.add('show');
+      saveCheckoutDraft();
+    });
+    checkout.addEventListener('submit', saveCheckoutDraft);
+    checkout.addEventListener('click', function (e) {
+      var btn = e.target.closest('button[formaction*="Preview"], button[formaction*="preview"]');
+      if (!btn || !checkout.contains(btn)) return;
+      e.preventDefault();
+      clearTimeout(previewTimer);
+      runCheckoutPreview();
     });
   }
 
@@ -371,11 +602,8 @@
   var districtSelect = document.getElementById('District');
   if (checkout && districtSelect) {
     districtSelect.addEventListener('change', function () {
-      var previewBtn = checkout.querySelector('button[formaction*="Preview"]');
-      if (!previewBtn || checkout.dataset.submitting === '1') return;
-      stale && stale.classList.remove('show');
-      if (typeof checkout.requestSubmit === 'function') checkout.requestSubmit(previewBtn);
-      else previewBtn.click();
+      saveCheckoutDraft();
+      scheduleCheckoutPreview();
     });
   }
 
