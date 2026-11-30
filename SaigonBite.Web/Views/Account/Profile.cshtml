@@ -16,7 +16,7 @@
         }
         else
         {
-            <p class="mb-3">@L["ProfileRole"]: <span class="sb-pill sb-pill-accent">@Model.Role</span></p>
+            <p class="mb-3">@L["ProfileRole"]: <span class="sb-pill sb-pill-accent">@L["Role" + Model.Role]</span></p>
             <form asp-action="Profile" method="post">
                 <div class="mb-3">
                     <label class="form-label" for="Identifier">@L["MobileOrPassport"]</label>

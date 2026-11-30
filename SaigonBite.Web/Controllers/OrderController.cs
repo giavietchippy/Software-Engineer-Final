@@ -113,6 +113,9 @@ public sealed class OrderController : Controller
         }
 
         var outcome = await _orders.PlaceOrderAsync(ToPlaceInput(model, quote.Km));
+        if (!string.IsNullOrWhiteSpace(outcome.RedirectUrl))
+            return Redirect(outcome.RedirectUrl);
+
         if (!outcome.Accepted)
         {
             var rejected = await BuildCheckoutAsync(model.HubId, model, quote);
@@ -122,6 +125,7 @@ public sealed class OrderController : Controller
             return View("Checkout", rejected);
         }
 
+        TempData.Remove(CartKey);
         TempData["NoticeKey"] = "OrderPlaced";
         return RedirectToAction(nameof(Track), new { id = outcome.OrderId });
     }
@@ -202,11 +206,11 @@ public sealed class OrderController : Controller
         input.DistanceKm = quote.Km;
         input.DistanceTicket = quote.Ticket;
         input.Districts = _orders.Districts;
-        input.IsTourist = CurrentRole() == Role.Tourist;
+        var customerId = CurrentUserId();
+        var customerRole = await _orders.GetCustomerRoleAsync(customerId);
+        input.IsTourist = customerRole == Role.Tourist;
 
-        var cart = input.Lines.Count > 0
-            ? input.Lines.Select(l => new CartInput { MenuItemId = l.MenuItemId, Quantity = l.Quantity }).ToList()
-            : ReadCart();
+        var cart = MergeWithStoredCart(ResolveCart(input));
         var items = await _orders.GetItemsAsync(cart.Select(c => c.MenuItemId));
         input.Lines = cart.Where(c => items.ContainsKey(c.MenuItemId)).Select(c =>
         {
@@ -224,6 +228,8 @@ public sealed class OrderController : Controller
         {
             input.Breakdown = preview.Breakdown;
             input.Notice = preview.Breakdown?.VoucherNote;
+            // Only persist cart lines the server accepted (BR1/BR12). Failed previews keep the last good basket.
+            WriteCart(input.Lines);
         }
         else
         {
@@ -232,11 +238,18 @@ public sealed class OrderController : Controller
             input.LineErrors = preview.LineErrors;
         }
 
-        var total = input.Breakdown?.Total
-                    ?? input.Lines.Sum(l => l.UnitPrice * l.Quantity);
-        input.PaymentMethods = _orders.AllowedPaymentMethods(CurrentRole(), total);
-        if (input.PaymentMethods.Count > 0 && !input.PaymentMethods.Contains(input.PaymentMethod))
-            input.PaymentMethod = input.PaymentMethods[0];
+        // BR13/BR14: filter by DB role and the rounded total from Preview (never subtotal-only or cookie role).
+        if (input.Breakdown is { Total: var roundedTotal })
+        {
+            input.PaymentMethods = await _orders.AllowedPaymentMethodsForCustomerAsync(customerId, roundedTotal);
+            if (input.PaymentMethods.Count > 0 && !input.PaymentMethods.Contains(input.PaymentMethod))
+                input.PaymentMethod = input.PaymentMethods[0];
+        }
+        else
+        {
+            input.PaymentMethods = Array.Empty<PaymentMethod>();
+        }
+
         return input;
     }
 
@@ -260,19 +273,44 @@ public sealed class OrderController : Controller
         m.DeliveryAddress ?? string.Empty, m.HotelName ?? string.Empty, m.RoomNumber ?? string.Empty,
         distanceKm);
 
+    /// <summary>Prefer posted line quantities; fall back to the server cart when the form had no valid rows (refresh, binding glitch).</summary>
+    private static List<CartInput> ResolveCart(CheckoutViewModel input)
+    {
+        var posted = input.Lines
+            .Where(l => l.MenuItemId > 0 && l.Quantity > 0)
+            .Select(l => new CartInput { MenuItemId = l.MenuItemId, Quantity = l.Quantity })
+            .ToList();
+        return posted;
+    }
+
+    private List<CartInput> MergeWithStoredCart(List<CartInput> posted)
+    {
+        if (posted.Count > 0) return posted;
+        return ReadCart();
+    }
+
     private List<CartInput> ReadCart()
     {
         var raw = TempData[CartKey] as string;
+        if (!string.IsNullOrEmpty(raw))
+            TempData.Keep(CartKey);
         return string.IsNullOrEmpty(raw)
             ? new List<CartInput>()
             : JsonSerializer.Deserialize<List<CartInput>>(raw) ?? new List<CartInput>();
     }
 
+    private void WriteCart(IEnumerable<CartLine> lines)
+    {
+        var cart = lines
+            .Where(l => l.MenuItemId > 0 && l.Quantity > 0)
+            .Select(l => new CartInput { MenuItemId = l.MenuItemId, Quantity = l.Quantity })
+            .ToList();
+        if (cart.Count == 0)
+            TempData.Remove(CartKey);
+        else
+            TempData[CartKey] = JsonSerializer.Serialize(cart);
+    }
+
     private int CurrentUserId() =>
         int.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var id) ? id : 0;
-
-    private Role CurrentRole() =>
-        Enum.TryParse<Role>(User.FindFirst(ClaimTypes.Role)?.Value ?? string.Empty, out var role)
-            ? role
-            : Role.Local;
 }

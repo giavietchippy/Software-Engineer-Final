@@ -2,6 +2,12 @@
 (function () {
   'use strict';
 
+  var root = document.documentElement;
+  try {
+    if (window.Capacitor) root.classList.add('sb-capacitor', 'sb-touch-app');
+    else if (/android|iphone|ipad|ipod/i.test(navigator.userAgent || '')) root.classList.add('sb-touch-app');
+  } catch (e) { }
+
   var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ---------- Toasts ----------
@@ -87,6 +93,48 @@
   // ---------- Quantity steppers and the menu summary bar ----------
   var fmt = new Intl.NumberFormat(document.documentElement.lang || 'en');
 
+  function menuCartKey(hubId) {
+    return 'sb-menu-cart-v1-' + hubId;
+  }
+
+  function saveMenuCart() {
+    var form = document.getElementById('sb-menu-form');
+    if (!form) return;
+    var hub = form.querySelector('input[name="hubId"]');
+    if (!hub) return;
+    var cart = {};
+    form.querySelectorAll('[data-item-row]').forEach(function (row) {
+      var idIn = row.querySelector('input[name="itemIds"]');
+      var qIn = row.querySelector('input[name="quantities"]');
+      if (!idIn || !qIn) return;
+      var q = parseInt(qIn.value, 10) || 0;
+      if (q > 0) cart[idIn.value] = q;
+    });
+    try {
+      sessionStorage.setItem(menuCartKey(hub.value), JSON.stringify(cart));
+    } catch (e) { }
+  }
+
+  function loadMenuCart() {
+    var form = document.getElementById('sb-menu-form');
+    if (!form) return;
+    var hub = form.querySelector('input[name="hubId"]');
+    if (!hub) return;
+    try {
+      var raw = sessionStorage.getItem(menuCartKey(hub.value));
+      if (!raw) return;
+      var cart = JSON.parse(raw);
+      form.querySelectorAll('[data-item-row]').forEach(function (row) {
+        var idIn = row.querySelector('input[name="itemIds"]');
+        var qIn = row.querySelector('input[name="quantities"]');
+        if (!idIn || !qIn || cart[idIn.value] == null) return;
+        var max = parseInt(qIn.max, 10); if (isNaN(max)) max = 20;
+        var q = Math.max(0, Math.min(max, parseInt(cart[idIn.value], 10) || 0));
+        qIn.value = q;
+      });
+    } catch (e) { }
+  }
+
   function bump(el) {
     if (reduced || !el) return;
     el.classList.remove('bump');
@@ -97,6 +145,7 @@
   function updateSummary() {
     var bar = document.getElementById('sb-summary');
     if (!bar) return;
+    if (document.body) document.body.classList.add('sb-cart-active');
     var count = 0, total = 0;
     document.querySelectorAll('[data-item-row]').forEach(function (row) {
       var input = row.querySelector('input[name="quantities"]');
@@ -119,6 +168,7 @@
     var go = bar.querySelector('[data-sum-go]');
     go.classList.toggle('is-disabled', count === 0);
     go.setAttribute('aria-disabled', count === 0 ? 'true' : 'false');
+    saveMenuCart();
   }
 
   function flyPlusOne(btn) {
@@ -160,7 +210,39 @@
     var go = e.target.closest('[data-sum-go]');
     if (go && go.classList.contains('is-disabled')) e.preventDefault();
   });
+  function dockCartBar() {
+    var bar = document.getElementById('sb-summary');
+    var form = document.getElementById('sb-menu-form');
+    if (!bar || !form || bar.classList.contains('is-docked')) return;
+    var touch = document.documentElement.classList.contains('sb-touch-app')
+      || document.documentElement.classList.contains('sb-capacitor')
+      || (window.matchMedia && window.matchMedia('(max-width: 767.98px)').matches);
+    if (!touch) return;
+    var ph = document.createElement('div');
+    ph.className = 'sb-summarybar-placeholder';
+    ph.setAttribute('aria-hidden', 'true');
+    bar.parentNode.insertBefore(ph, bar);
+    document.body.appendChild(bar);
+    bar.classList.add('is-docked');
+    var submit = bar.querySelector('[data-sum-go]');
+    if (submit) submit.setAttribute('form', form.id);
+    if (document.body) document.body.classList.add('sb-cart-active');
+    function syncH() { ph.style.height = bar.offsetHeight + 'px'; }
+    syncH();
+    if (window.ResizeObserver) (new ResizeObserver(syncH)).observe(bar);
+    window.addEventListener('resize', syncH, { passive: true });
+  }
+
+  if (document.getElementById('sb-summary') && document.body) document.body.classList.add('sb-cart-active');
+  if (document.querySelector('.sb-placebar') && document.body) document.body.classList.add('sb-checkout-active');
+  loadMenuCart();
+  dockCartBar();
   updateSummary();
+
+  if (window.Capacitor) {
+    var installCard = document.getElementById('sb-pwa-install-card');
+    if (installCard) { installCard.hidden = true; installCard.classList.add('d-none'); }
+  }
 
   // ---------- Photos and logos: look for a file by convention, else keep the drawn placeholder ----------
   function slug(t) {
@@ -257,6 +339,11 @@
     var clear = document.querySelector('[data-sum-clear]');
     if (clear) clear.addEventListener('click', function () {
       menuRows.forEach(function (row) { row.querySelector('input[name="quantities"]').value = 0; });
+      var form = document.getElementById('sb-menu-form');
+      var hub = form && form.querySelector('input[name="hubId"]');
+      if (hub) {
+        try { sessionStorage.removeItem(menuCartKey(hub.value)); } catch (e) { }
+      }
       updateSummary();
     });
   }
@@ -268,15 +355,255 @@
     topBtn.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' }); });
   }
 
-  // ---------- Checkout: warn when shown prices are older than the form ----------
+  // ---------- Checkout: line totals, draft persistence, re-price on quantity/district ----------
   var stale = document.getElementById('sb-stale');
   var checkout = document.getElementById('checkout-form');
-  if (stale && checkout) {
+  var previewTimer = null;
+  var checkoutPreviewInFlight = false;
+
+  function checkoutHubId() {
+    if (!checkout) return null;
+    var hub = checkout.querySelector('input[name="HubId"]');
+    return hub ? hub.value : null;
+  }
+
+  function checkoutDraftKey() {
+    var hub = checkoutHubId();
+    return hub ? 'sb-checkout-draft-v1-' + hub : null;
+  }
+
+  function readCheckoutDraft() {
+    var key = checkoutDraftKey();
+    if (!key) return null;
+    try {
+      var raw = sessionStorage.getItem(key);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+
+  function syncMenuCartFromCheckout() {
+    var hub = checkoutHubId();
+    if (!hub) return;
+    var cart = {};
+    checkout.querySelectorAll('[data-checkout-line]').forEach(function (row) {
+      var idIn = row.querySelector('input[name$=".MenuItemId"]');
+      var qIn = row.querySelector('input[name$=".Quantity"]');
+      if (!idIn || !qIn) return;
+      var q = parseInt(qIn.value, 10) || 0;
+      if (q > 0) cart[idIn.value] = q;
+    });
+    try { sessionStorage.setItem(menuCartKey(hub), JSON.stringify(cart)); } catch (e) { }
+  }
+
+  function saveCheckoutDraft() {
+    if (!checkout) return;
+    var key = checkoutDraftKey();
+    if (!key) return;
+    var pay = checkout.querySelector('input[name="PaymentMethod"]:checked');
+    var draft = {
+      deliveryAddress: (checkout.querySelector('#DeliveryAddress') || {}).value || '',
+      district: (checkout.querySelector('#District') || {}).value || '',
+      hotelName: (checkout.querySelector('#HotelName') || {}).value || '',
+      roomNumber: (checkout.querySelector('#RoomNumber') || {}).value || '',
+      voucherCode: (checkout.querySelector('#VoucherCode') || {}).value || '',
+      paymentMethod: pay ? pay.value : ''
+    };
+    try { sessionStorage.setItem(key, JSON.stringify(draft)); } catch (e) { }
+  }
+
+  function applyCheckoutDraft() {
+    if (!checkout) return;
+    var draft = readCheckoutDraft();
+    if (!draft) return;
+    var addr = checkout.querySelector('#DeliveryAddress');
+    if (addr && draft.deliveryAddress) addr.value = draft.deliveryAddress;
+    var dist = checkout.querySelector('#District');
+    if (dist && draft.district) {
+      var has = Array.prototype.some.call(dist.options, function (o) { return o.value === draft.district; });
+      if (has) dist.value = draft.district;
+    }
+    var hotel = checkout.querySelector('#HotelName');
+    if (hotel && draft.hotelName) hotel.value = draft.hotelName;
+    var room = checkout.querySelector('#RoomNumber');
+    if (room && draft.roomNumber) room.value = draft.roomNumber;
+    var voucher = checkout.querySelector('#VoucherCode');
+    if (voucher && draft.voucherCode) voucher.value = draft.voucherCode;
+    // Quantities come from the server cart only (TempData). Restoring client-side qty here
+    // re-applied invalid baskets after lobby → checkout when preview had failed (BR1).
+    if (draft.paymentMethod) {
+      var pay = checkout.querySelector('input[name="PaymentMethod"][value="' + draft.paymentMethod + '"]');
+      if (pay) pay.checked = true;
+    }
+  }
+
+  function updateCheckoutLineTotal(row) {
+    if (!row) return;
+    var qIn = row.querySelector('input[name$=".Quantity"]');
+    var totalCell = row.querySelector('[data-line-total]');
+    if (!qIn || !totalCell) return;
+    var price = parseFloat(row.dataset.unitPrice || row.querySelector('input[name$=".UnitPrice"]')?.value) || 0;
+    var qty = parseInt(qIn.value, 10) || 0;
+    totalCell.textContent = fmt.format(Math.round(price * qty)) + '\u00a0\u20ab';
+  }
+
+  function checkoutPreviewUrl() {
+    if (!checkout) return null;
+    var btn = checkout.querySelector('button[formaction*="Preview"]')
+      || checkout.querySelector('button[formaction*="preview"]');
+  return btn ? btn.getAttribute('formaction') : null;
+  }
+
+  var lastCheckoutAlertHtml = '';
+
+  function syncCheckoutNotices(announce) {
+    var curAlerts = document.getElementById('sb-checkout-alerts');
+    var notices = document.getElementById('sb-checkout-notices');
+    if (!notices) return;
+    var html = curAlerts ? curAlerts.innerHTML.trim() : '';
+    notices.innerHTML = html;
+    var first = notices.querySelector('.alert-danger, .alert-warning');
+    notices.hidden = !html;
+    if (!html) {
+      lastCheckoutAlertHtml = '';
+      return;
+    }
+    var changed = html !== lastCheckoutAlertHtml;
+    lastCheckoutAlertHtml = html;
+    if (!announce || !changed) return;
+    try { notices.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' }); } catch (e) { }
+    if (first && window.sbToast) {
+      var kind = first.classList.contains('alert-danger') ? 'error' : 'warning';
+      window.sbToast(first.textContent.replace(/\s+/g, ' ').trim(), kind, 7000);
+    }
+  }
+
+  function refreshCheckoutPriceFromHtml(html) {
+    var doc = new DOMParser().parseFromString(html, 'text/html');
+    var newForm = doc.getElementById('checkout-form');
+    if (!newForm) return false;
+
+    var newAlerts = doc.getElementById('sb-checkout-alerts');
+    var curAlerts = document.getElementById('sb-checkout-alerts');
+    if (newAlerts && curAlerts) curAlerts.innerHTML = newAlerts.innerHTML;
+    syncCheckoutNotices(true);
+
+    var newTicket = newForm.querySelector('input[name="DistanceTicket"]');
+    var ticket = checkout.querySelector('input[name="DistanceTicket"]');
+    if (newTicket && ticket) ticket.value = newTicket.value;
+
+    var newPrice = doc.querySelector('.sb-co-price');
+    var curPrice = checkout.querySelector('.sb-co-price');
+    if (newPrice && curPrice) curPrice.innerHTML = newPrice.innerHTML;
+
+    var newPay = doc.querySelector('.sb-co-pay');
+    var curPay = checkout.querySelector('.sb-co-pay');
+    if (newPay && curPay) curPay.innerHTML = newPay.innerHTML;
+
+    var newPlaceTotal = doc.querySelector('.sb-placebar .sb-placetotal strong');
+    var curPlaceTotal = document.querySelector('.sb-placebar .sb-placetotal strong');
+    if (newPlaceTotal && curPlaceTotal) curPlaceTotal.textContent = newPlaceTotal.textContent;
+
+    var newPlaceBtn = doc.querySelector('.sb-placebar button[type="submit"]');
+    var curPlaceBtn = document.querySelector('.sb-placebar button[type="submit"]');
+    if (newPlaceBtn && curPlaceBtn) {
+      curPlaceBtn.disabled = newPlaceBtn.hasAttribute('disabled');
+    }
+
+    var priced = !doc.querySelector('.sb-co-price .alert-info');
+    if (priced) syncMenuCartFromCheckout();
+
+    stale = document.getElementById('sb-stale');
+    if (stale) stale.classList.remove('show');
+    saveCheckoutDraft();
+    return true;
+  }
+
+  function runCheckoutPreview() {
+    if (!checkout || checkoutPreviewInFlight) return;
+    var url = checkoutPreviewUrl();
+    if (!url) return;
+    checkoutPreviewInFlight = true;
+    saveCheckoutDraft();
+    if (stale) stale.classList.add('show');
+
+    var formData = new FormData(checkout);
+    fetch(url, {
+      method: 'POST',
+      body: formData,
+      credentials: 'same-origin',
+      headers: { Accept: 'text/html' }
+    }).then(function (r) {
+      if (!r.ok) throw new Error('preview');
+      return r.text();
+    }).then(function (html) {
+      if (!refreshCheckoutPriceFromHtml(html)) throw new Error('preview');
+    }).catch(function () {
+      stale = document.getElementById('sb-stale');
+      if (stale) stale.classList.add('show');
+      if (window.sbToast) window.sbToast(checkout.dataset.previewFail || 'Could not refresh the price. Try Apply voucher.', 'error');
+    }).finally(function () {
+      checkoutPreviewInFlight = false;
+    });
+  }
+
+  function scheduleCheckoutPreview() {
+    if (!checkout) return;
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(runCheckoutPreview, 350);
+  }
+
+  if (checkout) {
+    checkout.querySelectorAll('[data-checkout-line]').forEach(updateCheckoutLineTotal);
+    applyCheckoutDraft();
+    if (checkout.querySelector('[data-checkout-line]')) saveCheckoutDraft();
+    var alertBox = document.getElementById('sb-checkout-alerts');
+    lastCheckoutAlertHtml = alertBox ? (alertBox.innerHTML || '').trim() : '';
+    syncCheckoutNotices(false);
+
     checkout.addEventListener('input', function (e) {
-      if (e.target.name !== 'PaymentMethod') stale.classList.add('show');
+      var t = e.target;
+      if (!t || !t.name) return;
+      if (t.name.indexOf('.Quantity') !== -1) {
+        updateCheckoutLineTotal(t.closest('[data-checkout-line]'));
+        scheduleCheckoutPreview();
+        return;
+      }
+      if (t.name !== 'PaymentMethod') {
+        stale && stale.classList.add('show');
+        saveCheckoutDraft();
+      }
     });
     checkout.addEventListener('change', function (e) {
-      if (e.target.name !== 'PaymentMethod') stale.classList.add('show');
+      var t = e.target;
+      if (!t || !t.name) return;
+      if (t.name.indexOf('.Quantity') !== -1) {
+        updateCheckoutLineTotal(t.closest('[data-checkout-line]'));
+        scheduleCheckoutPreview();
+        return;
+      }
+      if (t.name === 'PaymentMethod') {
+        saveCheckoutDraft();
+        return;
+      }
+      stale && stale.classList.add('show');
+      saveCheckoutDraft();
+    });
+    checkout.addEventListener('submit', saveCheckoutDraft);
+    checkout.addEventListener('click', function (e) {
+      var btn = e.target.closest('button[formaction*="Preview"], button[formaction*="preview"]');
+      if (!btn || !checkout.contains(btn)) return;
+      e.preventDefault();
+      clearTimeout(previewTimer);
+      runCheckoutPreview();
+    });
+  }
+
+  // Distance is server-sealed (hidden DistanceTicket). Changing district must POST Preview.
+  var districtSelect = document.getElementById('District');
+  if (checkout && districtSelect) {
+    districtSelect.addEventListener('change', function () {
+      saveCheckoutDraft();
+      scheduleCheckoutPreview();
     });
   }
 
@@ -741,6 +1068,167 @@
       }).observe(document.body, { childList: true, subtree: true });
     }
     window.__sbMotionReady = true;
+    safe(initPwa);
+  }
+
+  // ---------- PWA: service worker + install prompt (phones / tablets) ----------
+  function initPwa() {
+    var standalone = window.matchMedia && (
+      window.matchMedia('(display-mode: standalone)').matches ||
+      window.matchMedia('(display-mode: minimal-ui)').matches
+    );
+    if (standalone) {
+      document.documentElement.classList.add('sb-standalone');
+      var inApp = document.getElementById('sb-in-app');
+      if (inApp) {
+        inApp.hidden = false;
+        inApp.classList.remove('d-none');
+      }
+    }
+
+    var body = document.body;
+    var installCard = document.getElementById('sb-pwa-install-card');
+    var installStatus = document.getElementById('sb-pwa-install-status');
+    var installBtn = document.getElementById('sb-pwa-install-btn');
+    var deferredPrompt = null;
+    var apkUrl = body && body.dataset.pwaApkUrl ? body.dataset.pwaApkUrl.trim() : '';
+
+    function isAndroid() {
+      return /android/i.test(navigator.userAgent || '');
+    }
+
+    function isApkInstallMode() {
+      return !!apkUrl && isAndroid();
+    }
+
+    function isApkDownloadControl() {
+      return installBtn && installBtn.dataset && installBtn.dataset.sbApkDownload === '1';
+    }
+
+    function isMobileInstallUi() {
+      if (isAndroid() || /iphone|ipad|ipod/i.test(navigator.userAgent || '')) return true;
+      return window.matchMedia && window.matchMedia('(max-width: 767.98px)').matches;
+    }
+
+    function isPhoneLayout() {
+      return isMobileInstallUi();
+    }
+
+    function isHttpsInstallContext() {
+      var host = location.hostname || '';
+      if (/^localhost$|^127\.0\.0\.1$/i.test(host)) return false;
+      if (/trycloudflare\.com$/i.test(host) || /\.cfargotunnel\.com$/i.test(host)) return true;
+      return window.isSecureContext && location.protocol === 'https:';
+    }
+
+    function setInstallBtn(ready) {
+      if (!installBtn || !body) return;
+      if (ready) {
+        installBtn.disabled = false;
+        installBtn.textContent = body.dataset.pwaInstallReady || 'Install app';
+        if (installStatus) {
+          installStatus.textContent = body.dataset.pwaHttpsHint || '';
+          installStatus.classList.remove('d-none');
+        }
+      } else {
+        installBtn.disabled = true;
+        installBtn.textContent = body.dataset.pwaInstallWait || 'Preparing…';
+      }
+    }
+
+    function showInstallCard() {
+      if (!installCard || standalone) return;
+      if (!isMobileInstallUi() && !installCard.dataset.sbApkCard) return;
+      if (isApkDownloadControl() && !isAndroid()) return;
+      installCard.hidden = false;
+      installCard.classList.remove('d-none');
+    }
+
+    if (isApkDownloadControl() && isHttpsInstallContext() && isAndroid() && !standalone) {
+      showInstallCard();
+    }
+
+    var reg = ('serviceWorker' in navigator)
+      ? navigator.serviceWorker.register('/sb-sw.js').catch(function () { return null; })
+      : Promise.resolve(null);
+    reg.then(function () { return ('serviceWorker' in navigator) ? navigator.serviceWorker.ready : Promise.resolve(); })
+      .then(function () {
+        if (!isHttpsInstallContext() || !isPhoneLayout() || standalone) return;
+        showInstallCard();
+        if (isApkInstallMode()) setInstallBtn(true);
+        else setInstallBtn(false);
+      });
+
+    window.addEventListener('beforeinstallprompt', function (e) {
+      if (isApkInstallMode()) return;
+      e.preventDefault();
+      deferredPrompt = e;
+      showInstallCard();
+      setInstallBtn(true);
+    });
+
+    function showFindAppHelp() {
+      try { localStorage.setItem('sb-pwa-installed', '1'); } catch (e) { }
+      var isIos = /iphone|ipad|ipod/i.test(navigator.userAgent || '');
+      var modalEl = document.getElementById('sb-pwa-find');
+      var textEl = document.getElementById('sb-pwa-find-text');
+      if (!modalEl || !textEl || !body) return;
+      if (isIos) {
+        textEl.textContent = body.dataset.pwaFindIos || '';
+      } else if (body.dataset.pwaFindAndroidApk && apkUrl) {
+        textEl.textContent = body.dataset.pwaFindAndroidApk;
+      } else {
+        textEl.textContent = body.dataset.pwaFindAndroid || '';
+      }
+      if (window.bootstrap) {
+        window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
+      } else if (body.dataset.pwaInstalled) {
+        toast(body.dataset.pwaInstalled, 'success', 8000);
+      }
+    }
+
+    if (installBtn && !isApkDownloadControl()) {
+      installBtn.addEventListener('click', function () {
+        if (isApkInstallMode()) {
+          window.setTimeout(showFindAppHelp, 400);
+          return;
+        }
+        if (!deferredPrompt) {
+          if (isHttpsInstallContext() && body && body.dataset.pwaInstallMenu) {
+            toast(body.dataset.pwaInstallMenu, 'success', 8000);
+          }
+          return;
+        }
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then(function (choice) {
+          if (choice.outcome === 'accepted') showFindAppHelp();
+          deferredPrompt = null;
+          if (installCard) { installCard.hidden = true; installCard.classList.add('d-none'); }
+        });
+      });
+    }
+
+    if (isApkDownloadControl() && installBtn) {
+      installBtn.addEventListener('click', function () {
+        window.setTimeout(showFindAppHelp, 600);
+      });
+    }
+
+    window.addEventListener('appinstalled', function () {
+      deferredPrompt = null;
+      if (installCard) { installCard.hidden = true; installCard.classList.add('d-none'); }
+      showFindAppHelp();
+    });
+
+    window.setTimeout(function () {
+      if (deferredPrompt || standalone || isApkInstallMode()) return;
+      if (isHttpsInstallContext() && isPhoneLayout() && installBtn && installBtn.disabled) {
+        setInstallBtn(false);
+        installBtn.disabled = false;
+        installBtn.textContent = body && body.dataset.pwaInstallMenu ? body.dataset.pwaInstallMenu : 'Chrome menu → Install app';
+        if (body && body.dataset.pwaHttpsHint) toast(body.dataset.pwaHttpsHint, 'success', 7000);
+      }
+    }, 12000);
   }
 
   window.__sbMotionReady = true; // mark early so the head failsafe does not fire while we start

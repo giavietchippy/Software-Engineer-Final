@@ -51,7 +51,7 @@
                     var active = !account.IsDeleted && account.IsActive;
                     <tr>
                         <td class="tabular">@account.Id</td>
-                        <td><span class="sb-pill">@account.Role</span></td>
+                        <td><span class="sb-pill">@L["Role" + account.Role]</span></td>
                         <td class="fw-semibold sb-wrap">@account.Identifier</td>
                         <td>@(account.HubId?.ToString() ?? "–")</td>
                         <td>
@@ -94,9 +94,9 @@
             <div class="col-12 col-md-3">
                 <label class="form-label" for="Role">@L["AccountRole"]</label>
                 <select class="form-select" id="Role" name="Role">
-                    <option value="@Role.KitchenStaff">KitchenStaff</option>
-                    <option value="@Role.Shipper">Shipper</option>
-                    <option value="@Role.Admin">Admin</option>
+                    <option value="@Role.KitchenStaff">@L["RoleKitchenStaff"]</option>
+                    <option value="@Role.Shipper">@L["RoleShipper"]</option>
+                    <option value="@Role.Admin">@L["RoleAdmin"]</option>
                 </select>
             </div>
             <div class="col-12 col-md-3">
