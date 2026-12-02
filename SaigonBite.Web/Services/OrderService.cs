@@ -7,7 +7,7 @@ using SaigonBite.Web.Data;
 
 namespace SaigonBite.Web.Services;
 
-public sealed record OrderLineInput(int MenuItemId, int Quantity);
+public sealed record OrderLineInput(int MenuItemId, int Quantity, IReadOnlyList<int>? ToppingIds = null);
 
 public sealed record PlaceOrderInput(
     int CustomerId,
@@ -126,6 +126,9 @@ public sealed class OrderService
     public Task<IReadOnlyList<MenuBrand>> GetMenuAsync(int hubId) => _catalog.GetMenuAsync(hubId);
 
     public Task<Dictionary<int, MenuItemView>> GetItemsAsync(IEnumerable<int> ids) => _catalog.GetItemsAsync(ids);
+
+    public Task<Dictionary<int, MenuItemTopping>> GetToppingEntitiesAsync(IEnumerable<int> ids) =>
+        _catalog.GetToppingEntitiesAsync(ids);
 
     public Task<OrderDetailDto> GetDetailAsync(int orderId) => _read.GetDetailAsync(orderId);
 
@@ -294,15 +297,25 @@ public sealed class OrderService
             _db.Orders.Add(order);
             await _db.SaveChangesAsync();
 
-            foreach (var (item, quantity) in p.Items)
+            foreach (var line in p.Items)
             {
-                _db.OrderLines.Add(new OrderLine
+                var row = new OrderLine
                 {
                     OrderId = order.Id,
-                    MenuItemId = item.Id,
-                    Quantity = quantity,
-                    UnitPrice = item.Price
-                });
+                    MenuItemId = line.Item.Id,
+                    Quantity = line.Quantity,
+                    UnitPrice = line.UnitPrice
+                };
+                foreach (var top in line.Toppings)
+                {
+                    row.Toppings.Add(new OrderLineTopping
+                    {
+                        MenuItemToppingId = top.Id,
+                        Name = top.Name,
+                        ExtraPrice = top.ExtraPrice
+                    });
+                }
+                _db.OrderLines.Add(row);
             }
 
             _db.Payments.Add(new Payment
@@ -352,7 +365,7 @@ public sealed class OrderService
             {
                 MenuItemId = x.Item.Id,
                 Quantity = x.Quantity,
-                UnitPrice = x.Item.Price
+                UnitPrice = x.UnitPrice
             }).ToList(),
             Price = price,
             VoucherId = p.VoucherId,
@@ -376,8 +389,17 @@ public sealed class OrderService
         var hubBrands = (await _db.HubBrands.AsNoTracking()
             .Where(hb => hb.HubId == hub.Id).Select(hb => hb.BrandId).ToListAsync()).ToHashSet();
 
+        var allToppingIds = input.Lines
+            .SelectMany(l => l.ToppingIds ?? Array.Empty<int>())
+            .Where(id => id > 0).Distinct().ToList();
+        var toppingsById = allToppingIds.Count == 0
+            ? new Dictionary<int, MenuItemTopping>()
+            : await _db.MenuItemToppings.AsNoTracking()
+                .Where(t => allToppingIds.Contains(t.Id))
+                .ToDictionaryAsync(t => t.Id);
+
         var lineInfos = new List<OrderLineInfo>();
-        var pricedLines = new List<(MenuItem Item, int Quantity)>();
+        var pricedLines = new List<PricedLine>();
         foreach (var line in input.Lines)
         {
             var item = items.SingleOrDefault(i => i.Id == line.MenuItemId);
@@ -385,7 +407,11 @@ public sealed class OrderService
                 line.Quantity,
                 item is not null && item.IsAvailable && !item.IsDeleted, // A-09: deleted/inactive is unavailable
                 item is not null && hubBrands.Contains(item.BrandId)));   // BR12
-            if (item is not null) pricedLines.Add((item, line.Quantity));
+            if (item is null) continue;
+            var (priced, topErr) = MenuToppingPricing.PriceLine(item, line.Quantity, line.ToppingIds, toppingsById);
+            if (topErr is not null)
+                return new Preparation(null, PreviewResult.Failed(topErr), null);
+            pricedLines.Add(priced!);
         }
 
         var lineErrors = OrderLineValidator.Validate(lineInfos);
@@ -397,7 +423,7 @@ public sealed class OrderService
         if (stockError is not null)
             return new Preparation(null, PreviewResult.Failed(stockError), null);
 
-        var subtotal = pricedLines.Sum(x => x.Item.Price * x.Quantity);
+        var subtotal = pricedLines.Sum(x => x.UnitPrice * x.Quantity);
         var busy = await _db.Orders.AsNoTracking().CountAsync(o =>
             o.HubId == hub.Id && HubLoad.BusyStatuses.Contains(o.Status));
         var load = HubLoad.Compute(busy, hub.Capacity); // BR8: Placed + Confirmed + Preparing; the new order is not counted
@@ -444,7 +470,7 @@ public sealed class OrderService
     private sealed record Prepared(
         User Customer,
         Hub Hub,
-        List<(MenuItem Item, int Quantity)> Items,
+        List<PricedLine> Items,
         DateTime PlacedAt,
         decimal HubLoad,
         bool HeavyRain,

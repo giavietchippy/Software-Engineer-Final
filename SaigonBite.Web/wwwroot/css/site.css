@@ -222,6 +222,15 @@ td.sb-wrap { max-width: 22rem; overflow-wrap: anywhere; }
 .sb-item:hover { background: #FAF8F5; }
 .sb-item.is-picked { border-left-color: var(--sb-accent); background: #FFF9F6; }
 .sb-item-name { font-weight: 600; overflow-wrap: anywhere; }
+.sb-item--detail .sb-photo,
+.sb-item--detail .sb-item-info { cursor: pointer; }
+.sb-item.has-toppings .sb-item-name::after { content: " +"; color: var(--sb-accent); font-weight: 700; }
+.sb-menu-modal-photo img { width: 100%; max-height: 220px; object-fit: cover; border-radius: 12px; }
+.sb-menu-toppings label { cursor: pointer; }
+.sb-menu-portion { background: var(--sb-surface, #fff); }
+.sb-item-detail-btn { flex: none; font-size: .75rem; padding: .15rem .45rem; white-space: nowrap; }
+#sb-menu-modal { z-index: 1060; }
+body.sb-menu-modal-open .sb-summarybar.is-docked { z-index: 1020; }
 .sb-item-cat { font-size: .8rem; color: var(--sb-muted); }
 .sb-price { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sb-stepper { display: inline-flex; align-items: stretch; border: 1px solid #C9C6C0; border-radius: var(--sb-radius-sm); overflow: hidden; background: var(--sb-surface); }

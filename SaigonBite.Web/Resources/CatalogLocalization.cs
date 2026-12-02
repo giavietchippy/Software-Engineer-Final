@@ -27,6 +27,12 @@ public static class CatalogLocalization
     public static string MenuItem(IStringLocalizer<SharedResource> localizer, int itemId, string fallback) =>
         Translate(localizer, $"SeedMenuItem_{itemId}", fallback);
 
+    public static string MenuItemDetail(IStringLocalizer<SharedResource> localizer, int itemId, string fallback) =>
+        Translate(localizer, $"SeedMenuItemDetail_{itemId}", fallback);
+
+    public static string Topping(IStringLocalizer<SharedResource> localizer, int toppingId, string fallback) =>
+        Translate(localizer, $"SeedTopping_{toppingId}", fallback);
+
     public static string ShipperAvailability(IStringLocalizer<SharedResource> localizer, ShipperAvailability state) =>
         Translate(localizer, $"ShipperAvail{state}", state.ToString());
 

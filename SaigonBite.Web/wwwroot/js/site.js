@@ -96,7 +96,123 @@
   var fmt = new Intl.NumberFormat(document.documentElement.lang || 'en');
 
   function menuCartKey(hubId) {
-    return 'sb-menu-cart-v1-' + hubId;
+    return 'sb-menu-cart-v3-' + hubId;
+  }
+
+  function parseToppingCsv(csv) {
+    if (!csv) return [];
+    return csv.split(',').map(function (x) { return parseInt(x, 10); })
+      .filter(function (id) { return !isNaN(id) && id > 0; });
+  }
+
+  function toppingCsv(ids) {
+    return (ids || []).filter(function (id) { return id > 0; }).sort(function (a, b) { return a - b; }).join(',');
+  }
+
+  function toppingKey(ids) {
+    return toppingCsv(ids);
+  }
+
+  function readUnitToppings(row) {
+    var el = row.querySelector('[data-unit-toppings]');
+    if (!el || !el.value) return [];
+    try {
+      var parsed = JSON.parse(el.value);
+      if (!Array.isArray(parsed)) return [];
+      return parsed.map(function (part) {
+        return (part || []).map(function (x) { return parseInt(x, 10); })
+          .filter(function (id) { return !isNaN(id) && id > 0; });
+      });
+    } catch (e) { return []; }
+  }
+
+  function writeUnitToppings(row, units) {
+    var el = row.querySelector('[data-unit-toppings]');
+    if (!el) return;
+    el.value = JSON.stringify(units || []);
+  }
+
+  function ensureUnitToppings(row, qty) {
+    var units = readUnitToppings(row);
+    while (units.length < qty) units.push([]);
+    if (units.length > qty) units.length = qty;
+    writeUnitToppings(row, units);
+    return units;
+  }
+
+  function menuCatalogMap() {
+    var el = document.getElementById('sb-menu-catalog');
+    if (!el) return {};
+    try {
+      var list = JSON.parse(el.textContent || '[]');
+      var map = {};
+      list.forEach(function (it) { map[String(it.id)] = it; });
+      return map;
+    } catch (e) { return {}; }
+  }
+
+  function toppingExtraForIds(ids, item) {
+    if (!item || !item.toppings || !ids || !ids.length) return 0;
+    var sum = 0;
+    ids.forEach(function (tid) {
+      var t = item.toppings.find(function (x) { return x.id === tid; });
+      if (t) sum += parseFloat(t.extra) || 0;
+    });
+    return sum;
+  }
+
+  function rowSubtotal(row, catalog) {
+    var input = row.querySelector('input[name="quantities"]');
+    if (!input) return { count: 0, total: 0, mixed: false, unit: 0 };
+    var qty = parseInt(input.value, 10) || 0;
+    var itemId = row.getAttribute('data-item-id');
+    var item = catalog[itemId];
+    var base = parseFloat(input.dataset.price) || 0;
+    if (qty <= 0) return { count: 0, total: 0, mixed: false, unit: base };
+
+    var units = ensureUnitToppings(row, qty);
+    var total = 0;
+    var firstUnit = -1;
+    var mixed = false;
+    for (var i = 0; i < qty; i++) {
+      var unitPrice = base + toppingExtraForIds(units[i], item);
+      total += unitPrice;
+      var u = Math.round(unitPrice);
+      if (firstUnit < 0) firstUnit = u;
+      else if (firstUnit !== u) mixed = true;
+    }
+    return { count: qty, total: total, mixed: mixed, unit: qty ? total / qty : base };
+  }
+
+  function mergeRowToCartLines(menuItemId, qty, units) {
+    var groups = {};
+    for (var i = 0; i < qty; i++) {
+      var ids = (units[i] || []).slice();
+      var key = toppingKey(ids);
+      if (!groups[key]) groups[key] = { toppingIds: ids, quantity: 0 };
+      groups[key].quantity++;
+    }
+    return Object.keys(groups).map(function (key) {
+      return { menuItemId: menuItemId, quantity: groups[key].quantity, toppingIds: groups[key].toppingIds };
+    });
+  }
+
+  function buildMenuCartLinesJson() {
+    var form = document.getElementById('sb-menu-form');
+    if (!form) return '[]';
+    var lines = [];
+    form.querySelectorAll('[data-item-row]').forEach(function (row) {
+      var idIn = row.querySelector('input[name="itemIds"]');
+      var qIn = row.querySelector('input[name="quantities"]');
+      if (!idIn || !qIn) return;
+      var qty = parseInt(qIn.value, 10) || 0;
+      if (qty <= 0) return;
+      var menuItemId = parseInt(idIn.value, 10);
+      if (!menuItemId) return;
+      var units = ensureUnitToppings(row, qty);
+      mergeRowToCartLines(menuItemId, qty, units).forEach(function (line) { lines.push(line); });
+    });
+    return JSON.stringify(lines);
   }
 
   function saveMenuCart() {
@@ -110,7 +226,9 @@
       var qIn = row.querySelector('input[name="quantities"]');
       if (!idIn || !qIn) return;
       var q = parseInt(qIn.value, 10) || 0;
-      if (q > 0) cart[idIn.value] = q;
+      if (q > 0) {
+        cart[idIn.value] = { q: q, u: ensureUnitToppings(row, q) };
+      }
     });
     try {
       sessionStorage.setItem(menuCartKey(hub.value), JSON.stringify(cart));
@@ -130,9 +248,21 @@
         var idIn = row.querySelector('input[name="itemIds"]');
         var qIn = row.querySelector('input[name="quantities"]');
         if (!idIn || !qIn || cart[idIn.value] == null) return;
+        var saved = cart[idIn.value];
+        var qVal = typeof saved === 'object' ? saved.q : saved;
         var max = parseInt(qIn.max, 10); if (isNaN(max)) max = 20;
-        var q = Math.max(0, Math.min(max, parseInt(cart[idIn.value], 10) || 0));
+        var q = Math.max(0, Math.min(max, parseInt(qVal, 10) || 0));
         qIn.value = q;
+        if (q > 0) {
+          if (typeof saved === 'object' && saved.u && Array.isArray(saved.u)) {
+            writeUnitToppings(row, saved.u.slice(0, q));
+            while (readUnitToppings(row).length < q) ensureUnitToppings(row, q);
+          } else if (typeof saved === 'object' && saved.t && saved.t.length) {
+            var units = [];
+            for (var i = 0; i < q; i++) units.push(i === 0 ? saved.t.slice() : []);
+            writeUnitToppings(row, units);
+          } else ensureUnitToppings(row, q);
+        }
       });
     } catch (e) { }
   }
@@ -148,13 +278,29 @@
     var bar = document.getElementById('sb-summary');
     if (!bar) return;
     if (document.body) document.body.classList.add('sb-cart-active');
+    var catalog = menuCatalogMap();
     var count = 0, total = 0;
     document.querySelectorAll('[data-item-row]').forEach(function (row) {
       var input = row.querySelector('input[name="quantities"]');
       var qty = parseInt(input.value, 10) || 0;
+      if (qty > 0) ensureUnitToppings(row, qty);
+      else writeUnitToppings(row, []);
+      var sub = rowSubtotal(row, catalog);
+      var priceCell = row.querySelector('[data-row-price]');
+      if (priceCell) {
+        if (sub.mixed && qty > 1) {
+          var modalEl = document.getElementById('sb-menu-modal');
+          var mixedLabel = (modalEl && modalEl.dataset.mixedLabel) || 'Varies';
+          priceCell.textContent = mixedLabel;
+        } else {
+          priceCell.textContent = fmt.format(Math.round(sub.unit)) + '\u00a0\u20ab';
+        }
+      }
       row.classList.toggle('is-picked', qty > 0);
-      count += qty;
-      total += qty * (parseFloat(input.dataset.price) || 0);
+      var hasTop = readUnitToppings(row).some(function (u) { return u && u.length > 0; });
+      row.classList.toggle('has-toppings', hasTop);
+      count += sub.count;
+      total += sub.total;
     });
     var countEl = bar.querySelector('[data-sum-count]');
     var totalEl = bar.querySelector('[data-sum-total]');
@@ -240,6 +386,14 @@
   loadMenuCart();
   dockCartBar();
   updateSummary();
+
+  var menuForm = document.getElementById('sb-menu-form');
+  if (menuForm) {
+    menuForm.addEventListener('submit', function () {
+      var out = document.getElementById('sb-cart-lines-json');
+      if (out) out.value = buildMenuCartLinesJson();
+    });
+  }
 
   if (window.Capacitor) {
     var installCard = document.getElementById('sb-pwa-install-card');
@@ -360,9 +514,194 @@
     }
     if (sortBox) sortBox.addEventListener('change', function () { flip(applySort); });
 
+    var menuModalEl = document.getElementById('sb-menu-modal');
+    var menuModalActiveRow = null;
+    var menuModal = null;
+    var toppingFree = (menuModalEl && menuModalEl.dataset.freeLabel) || 'Free';
+
+    if (menuModalEl && menuModalEl.parentElement !== document.body)
+      document.body.appendChild(menuModalEl);
+
+    function menuItemFromCatalog(row) {
+      var catalog = menuCatalogMap();
+      var id = row.getAttribute('data-item-id');
+      if (!id) return null;
+      return catalog[id] || catalog[String(id)] || null;
+    }
+
+    function openMenuDetail(row) {
+      if (!menuModalEl) return false;
+      var Bs = window.bootstrap;
+      if (!Bs || !Bs.Modal) return false;
+      var item = menuItemFromCatalog(row);
+      if (!item) return false;
+      menuModalActiveRow = row;
+      var titleEl = document.getElementById('sb-menu-modal-title');
+      if (titleEl) titleEl.textContent = item.name || '';
+      var catEl = menuModalEl.querySelector('[data-modal-cat]');
+      var descEl = menuModalEl.querySelector('[data-modal-desc]');
+      if (catEl) catEl.textContent = item.cat || '';
+      if (descEl) descEl.textContent = item.desc || '';
+      var photo = menuModalEl.querySelector('[data-modal-photo]');
+      if (photo) {
+        photo.innerHTML = '';
+        if (item.img) {
+          var im = document.createElement('img');
+          im.src = item.img;
+          im.alt = '';
+          im.loading = 'lazy';
+          photo.appendChild(im);
+          photo.hidden = false;
+        } else {
+          photo.hidden = true;
+        }
+      }
+      var qIn = row.querySelector('input[name="quantities"]');
+      var qty = parseInt(qIn && qIn.value, 10) || 0;
+      var portionTpl = (menuModalEl.dataset.portionLabel || 'Item {0} of {1}');
+      var noTop = menuModalEl.dataset.noTopping || 'No toppings';
+      var qtyFirst = menuModalEl.dataset.qtyFirst || '';
+      var portionsWrap = menuModalEl.querySelector('[data-modal-portions-wrap]');
+      var portionsHost = menuModalEl.querySelector('[data-modal-portions]');
+      var qtyNote = menuModalEl.querySelector('[data-modal-qty-note]');
+      if (portionsHost) portionsHost.innerHTML = '';
+
+      var units = qty > 0 ? ensureUnitToppings(row, qty) : [];
+
+      function syncModalPrice() {
+        if (!portionsHost) return;
+        var base = parseFloat(item.price) || 0;
+        var sum = 0;
+        portionsHost.querySelectorAll('[data-portion-block]').forEach(function (block, idx) {
+          var ids = [];
+          block.querySelectorAll('input[data-modal-top]:checked').forEach(function (cb) {
+            ids.push(parseInt(cb.value, 10));
+          });
+          sum += base + toppingExtraForIds(ids, item);
+        });
+        var priceEl = menuModalEl.querySelector('[data-modal-price]');
+        if (priceEl) priceEl.textContent = fmt.format(Math.round(sum)) + '\u00a0\u20ab';
+      }
+
+      function bindPortionChange() {
+        if (!portionsHost) return;
+        portionsHost.querySelectorAll('input[data-modal-top]').forEach(function (cb) {
+          cb.onchange = syncModalPrice;
+        });
+      }
+
+      if (qty <= 0) {
+        if (portionsWrap) portionsWrap.hidden = false;
+        if (qtyNote) qtyNote.textContent = qtyFirst;
+        if (portionsHost) portionsHost.innerHTML = '';
+      } else if (item.toppings && item.toppings.length && portionsWrap && portionsHost) {
+        portionsWrap.hidden = false;
+        if (qtyNote) qtyNote.textContent = '';
+        for (var p = 0; p < qty; p++) {
+          var block = document.createElement('div');
+          block.className = 'sb-menu-portion border rounded p-2 mb-2';
+          block.setAttribute('data-portion-block', String(p));
+          var head = document.createElement('div');
+          head.className = 'fw-semibold small mb-1';
+          head.textContent = portionTpl.replace('{0}', String(p + 1)).replace('{1}', String(qty));
+          block.appendChild(head);
+          var hint = document.createElement('p');
+          hint.className = 'small text-muted mb-2';
+          hint.textContent = noTop;
+          block.appendChild(hint);
+          var ul = document.createElement('ul');
+          ul.className = 'list-unstyled sb-menu-toppings mb-0';
+          var picked = units[p] || [];
+          item.toppings.forEach(function (t) {
+            var li = document.createElement('li');
+            li.className = 'mb-2';
+            var label = document.createElement('label');
+            label.className = 'd-flex align-items-center gap-2';
+            var cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.className = 'form-check-input mt-0';
+            cb.value = String(t.id);
+            cb.checked = picked.indexOf(t.id) !== -1;
+            cb.dataset.modalTop = '1';
+            label.appendChild(cb);
+            var span = document.createElement('span');
+            span.className = 'flex-grow-1';
+            span.textContent = t.name;
+            label.appendChild(span);
+            var price = document.createElement('span');
+            price.className = 'small text-muted tabular';
+            price.textContent = t.extra > 0 ? ('+' + fmt.format(t.extra) + '\u00a0\u20ab') : toppingFree;
+            label.appendChild(price);
+            li.appendChild(label);
+            ul.appendChild(li);
+          });
+          block.appendChild(ul);
+          portionsHost.appendChild(block);
+        }
+        bindPortionChange();
+        syncModalPrice();
+      } else if (portionsWrap) {
+        portionsWrap.hidden = qty <= 1;
+        if (qtyNote) qtyNote.textContent = qty > 0 ? '' : qtyFirst;
+      }
+      menuModal = menuModal || Bs.Modal.getOrCreateInstance(menuModalEl);
+      menuModal.show();
+      return true;
+    }
+
+    document.addEventListener('click', function (e) {
+      if (e.target.closest('.modal')) return;
+      if (e.target.closest('.sb-stepper') || e.target.closest('[data-step]')) return;
+      if (e.target.closest('input[name="quantities"]')) return;
+      var row = e.target.closest('[data-menu-detail]');
+      if (!row || !menuModalEl) return;
+      var onDetail = e.target.closest('[data-menu-detail-btn], .sb-photo, .sb-item-info');
+      if (!onDetail) return;
+      if (openMenuDetail(row)) e.preventDefault();
+    });
+
+    if (menuModalEl) {
+      menuModalEl.addEventListener('click', function (e) { e.stopPropagation(); });
+      var done = menuModalEl.querySelector('[data-modal-done]');
+      if (done) done.addEventListener('click', function () {
+        if (!menuModalActiveRow) return;
+        var qIn = menuModalActiveRow.querySelector('input[name="quantities"]');
+        var qty = parseInt(qIn && qIn.value, 10) || 0;
+        if (qty <= 0) {
+          menuModalActiveRow = null;
+          return;
+        }
+        var portionsHost = menuModalEl.querySelector('[data-modal-portions]');
+        var units = [];
+        if (portionsHost) {
+          portionsHost.querySelectorAll('[data-portion-block]').forEach(function (block) {
+            var ids = [];
+            block.querySelectorAll('input[data-modal-top]:checked').forEach(function (cb) {
+              ids.push(parseInt(cb.value, 10));
+            });
+            units.push(ids);
+          });
+        }
+        while (units.length < qty) units.push([]);
+        writeUnitToppings(menuModalActiveRow, units);
+        updateSummary();
+        menuModalActiveRow = null;
+      });
+      menuModalEl.addEventListener('hidden.bs.modal', function () {
+        menuModalActiveRow = null;
+        document.body.classList.remove('sb-menu-modal-open');
+      });
+      menuModalEl.addEventListener('shown.bs.modal', function () {
+        document.body.classList.add('sb-menu-modal-open');
+      });
+    }
+
     var clear = document.querySelector('[data-sum-clear]');
     if (clear) clear.addEventListener('click', function () {
-      menuRows.forEach(function (row) { row.querySelector('input[name="quantities"]').value = 0; });
+      menuRows.forEach(function (row) {
+        row.querySelector('input[name="quantities"]').value = 0;
+        writeUnitToppings(row, []);
+      });
       var form = document.getElementById('sb-menu-form');
       var hub = form && form.querySelector('input[name="hubId"]');
       if (hub) {

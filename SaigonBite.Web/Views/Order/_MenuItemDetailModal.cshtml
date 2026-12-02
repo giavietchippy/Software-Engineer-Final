@@ -1,0 +1,29 @@
+<div class="sb-menu-modal modal fade" id="sb-menu-modal" tabindex="-1" aria-labelledby="sb-menu-modal-title" aria-hidden="true"
+     data-free-label="@L["MenuToppingFree"]"
+     data-portion-label="@L["MenuPortionLabel"]"
+     data-no-topping="@L["MenuNoToppings"]"
+     data-qty-first="@L["MenuSetQtyFirst"]"
+     data-mixed-label="@L["MenuPriceMixed"]">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header border-0 pb-0">
+                <h2 class="modal-title h5" id="sb-menu-modal-title"></h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@L["MenuDetailClose"]"></button>
+            </div>
+            <div class="modal-body pt-2">
+                <div class="sb-menu-modal-photo mb-3" data-modal-photo hidden></div>
+                <p class="text-muted small mb-3" data-modal-cat></p>
+                <p class="mb-3" data-modal-desc></p>
+                <div data-modal-portions-wrap hidden>
+                    <h3 class="h6 mb-2">@L["MenuToppingsPerItem"]</h3>
+                    <p class="small text-muted mb-2" data-modal-qty-note></p>
+                    <div class="sb-menu-portions" data-modal-portions></div>
+                </div>
+            </div>
+            <div class="modal-footer border-0 flex-wrap gap-2 justify-content-between">
+                <div class="fw-bold tabular text-accent" data-modal-price></div>
+                <button type="button" class="btn btn-primary" data-modal-done data-bs-dismiss="modal">@L["MenuDetailDone"]</button>
+            </div>
+        </div>
+    </div>
+</div>

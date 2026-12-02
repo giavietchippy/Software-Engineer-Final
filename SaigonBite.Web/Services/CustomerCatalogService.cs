@@ -22,8 +22,11 @@ public sealed record HubCard(int Id, string Name, int Busy, int Capacity, decima
     int? RatingRank = null, IReadOnlyList<HubStaffAccount>? KitchenAccounts = null,
     IReadOnlyList<HubCustomerReview> RecentReviews = null!, string ImageUrl = "");
 
+public sealed record MenuItemToppingView(int Id, string Name, decimal ExtraPrice);
+
 public sealed record MenuItemView(
-    int Id, string Name, string Category, decimal Price, string ImageUrl = "", int? StockQuantity = null);
+    int Id, string Name, string Category, decimal Price, string ImageUrl = "", int? StockQuantity = null,
+    string Description = "", IReadOnlyList<MenuItemToppingView>? Toppings = null);
 
 public sealed record MenuBrand(int Id, string Name, IReadOnlyList<MenuItemView> Items);
 
@@ -186,15 +189,20 @@ public sealed class CustomerCatalogService
                 Items = b.MenuItems
                     .Where(i => !i.IsDeleted && i.IsAvailable)
                     .OrderBy(i => i.Name)
-                    .Select(i => new { i.Id, i.Name, i.Category, i.Price, i.ImageUrl })
+                    .Select(i => new { i.Id, i.Name, i.Category, i.Price, i.ImageUrl, i.Description })
                     .ToList()
             })
             .ToListAsync();
 
+        var itemIds = rows.SelectMany(b => b.Items).Select(i => i.Id).ToList();
+        var toppingMap = await LoadToppingsAsync(itemIds);
+
         return rows.Select(b => new MenuBrand(b.Id, b.Name, b.Items.Select(i => new MenuItemView(
             i.Id, i.Name, i.Category, i.Price,
             _menuImages.ResolveDisplayPath(i.Id, i.Name, i.ImageUrl),
-            stockMap.TryGetValue(i.Id, out var qty) ? qty : null)).ToList())).ToList();
+            stockMap.TryGetValue(i.Id, out var qty) ? qty : null,
+            i.Description,
+            toppingMap.GetValueOrDefault(i.Id) ?? Array.Empty<MenuItemToppingView>())).ToList())).ToList();
     }
 
     public async Task<Dictionary<int, MenuItemView>> GetItemsAsync(IEnumerable<int> ids)
@@ -202,13 +210,40 @@ public sealed class CustomerCatalogService
         var wanted = ids.Distinct().ToList();
         var items = await _db.MenuItems.AsNoTracking()
             .Where(i => wanted.Contains(i.Id))
-            .Select(i => new { i.Id, i.Name, i.Category, i.Price, i.ImageUrl })
+            .Select(i => new { i.Id, i.Name, i.Category, i.Price, i.ImageUrl, i.Description })
             .ToListAsync();
+        var toppingMap = await LoadToppingsAsync(wanted);
         return items.ToDictionary(
             i => i.Id,
             i => new MenuItemView(
                 i.Id, i.Name, i.Category, i.Price,
                 _menuImages.ResolveDisplayPath(i.Id, i.Name, i.ImageUrl),
-                null));
+                null,
+                i.Description,
+                toppingMap.GetValueOrDefault(i.Id) ?? Array.Empty<MenuItemToppingView>()));
+    }
+
+    public async Task<Dictionary<int, MenuItemTopping>> GetToppingEntitiesAsync(IEnumerable<int> toppingIds)
+    {
+        var ids = toppingIds.Where(id => id > 0).Distinct().ToList();
+        if (ids.Count == 0) return new Dictionary<int, MenuItemTopping>();
+        return await _db.MenuItemToppings.AsNoTracking()
+            .Where(t => ids.Contains(t.Id))
+            .ToDictionaryAsync(t => t.Id);
+    }
+
+    private async Task<Dictionary<int, IReadOnlyList<MenuItemToppingView>>> LoadToppingsAsync(IReadOnlyList<int> menuItemIds)
+    {
+        if (menuItemIds.Count == 0) return new Dictionary<int, IReadOnlyList<MenuItemToppingView>>();
+        var rows = await _db.MenuItemToppings.AsNoTracking()
+            .Where(t => menuItemIds.Contains(t.MenuItemId))
+            .OrderBy(t => t.MenuItemId).ThenBy(t => t.SortOrder).ThenBy(t => t.Id)
+            .ToListAsync();
+        return rows
+            .GroupBy(t => t.MenuItemId)
+            .ToDictionary(
+                g => g.Key,
+                g => (IReadOnlyList<MenuItemToppingView>)g
+                    .Select(t => new MenuItemToppingView(t.Id, t.Name, t.ExtraPrice)).ToList());
     }
 }
