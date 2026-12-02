@@ -5,7 +5,7 @@ using SaigonBite.Web.Data;
 
 namespace SaigonBite.Web.Services;
 
-public sealed record StaffOrderLineDto(int MenuItemId, string ItemName, string Category, int Quantity);
+public sealed record StaffOrderLineDto(int MenuItemId, string ItemName, string Category, int Quantity, IReadOnlyList<string> ToppingNames);
 
 public sealed record StaffOrderDto(
     int Id, OrderStatus Status, int HubId, string HubName, DateTime PlacedAt, decimal Total,
@@ -145,6 +145,7 @@ public sealed class StaffOrderReadService
             .Include(o => o.Payments)
             .Include(o => o.AssignedShipper)
             .Include(o => o.Lines).ThenInclude(l => l.MenuItem)
+            .Include(o => o.Lines).ThenInclude(l => l.Toppings)
             .AsSplitQuery();
 
     private static StaffOrderDto Map(Order o, IReadOnlyList<int> declinedShipperIds = null!)
@@ -155,7 +156,9 @@ public sealed class StaffOrderReadService
             o.DeliveryAddress, o.HotelName, o.RoomNumber,
             payment?.Method, payment?.Status, payment?.CashConfirmed ?? o.CashConfirmed,
             o.AssignedShipperId, o.AssignedShipper?.Identifier, o.SuggestedShipperId,
-            o.Lines.Select(l => new StaffOrderLineDto(l.MenuItemId, l.MenuItem.Name, l.MenuItem.Category, l.Quantity)).ToList(),
+            o.Lines.Select(l => new StaffOrderLineDto(
+                l.MenuItemId, l.MenuItem.Name, l.MenuItem.Category, l.Quantity,
+                l.Toppings.OrderBy(t => t.Id).Select(t => t.Name).ToList())).ToList(),
             declinedShipperIds ?? Array.Empty<int>());
     }
 }

@@ -108,6 +108,15 @@
                         <span class="sb-photo sb-photo-sm" data-img-base="/images/menu/@line.MenuItemId" data-img-name="@line.ItemName"><partial name="_FoodArt" model="line.Category" /></span>
                         <div class="sb-line-info">
                             <div class="fw-semibold">@CatalogLocalization.MenuItem(L, line.MenuItemId, line.ItemName)</div>
+                            @if (line.ToppingIds is { Count: > 0 } topIds)
+                            {
+                                var tops = topIds.Select(id => CatalogLocalization.Topping(L, id, string.Empty));
+                                <div class="small text-muted">@L["MenuLineToppings", string.Join(", ", tops)]</div>
+                            }
+                            else if (line.ToppingNames is { Count: > 0 } legacy)
+                            {
+                                <div class="small text-muted">@L["MenuLineToppings", string.Join(", ", legacy)]</div>
+                            }
                             <div class="small text-muted">@line.Quantity × @line.UnitPrice.ToString("N0")&nbsp;₫</div>
                         </div>
                         <div class="tabular fw-semibold">@((line.UnitPrice * line.Quantity).ToString("N0"))&nbsp;₫</div>

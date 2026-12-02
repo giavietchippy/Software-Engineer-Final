@@ -99,9 +99,32 @@ public class MenuItem
     public string Name { get; set; } = string.Empty;
     public string Category { get; set; } = string.Empty; // R1: Noodles, Rice, Drinks, Dessert
     public decimal Price { get; set; } // VND
+    public string Description { get; set; } = string.Empty;
     public string ImageUrl { get; set; } = string.Empty;
     public bool IsAvailable { get; set; } = true; // BR12
     public bool IsDeleted { get; set; }
+
+    public ICollection<MenuItemTopping> Toppings { get; set; } = new List<MenuItemTopping>();
+}
+
+public class MenuItemTopping
+{
+    public int Id { get; set; }
+    public int MenuItemId { get; set; }
+    public MenuItem MenuItem { get; set; } = null!;
+    public string Name { get; set; } = string.Empty;
+    public decimal ExtraPrice { get; set; }
+    public int SortOrder { get; set; }
+}
+
+public class OrderLineTopping
+{
+    public int Id { get; set; }
+    public int OrderLineId { get; set; }
+    public OrderLine OrderLine { get; set; } = null!;
+    public int? MenuItemToppingId { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public decimal ExtraPrice { get; set; }
 }
 
 public class Voucher
@@ -176,6 +199,8 @@ public class OrderLine
     public MenuItem MenuItem { get; set; } = null!;
     public int Quantity { get; set; } // 1..20 (BR12)
     public decimal UnitPrice { get; set; } // price at order time, not current price (BR17)
+
+    public ICollection<OrderLineTopping> Toppings { get; set; } = new List<OrderLineTopping>();
 }
 
 public class OrderStatusHistory

@@ -73,7 +73,14 @@ public sealed class OrderStatusService
         var hubBrands = (await _db.HubBrands.AsNoTracking()
             .Where(hb => hb.HubId == order.HubId).Select(hb => hb.BrandId).ToListAsync()).ToHashSet();
 
-        var pricedLines = new List<(MenuItem Item, int Quantity)>();
+        var allToppingIds = lines.SelectMany(l => l.ToppingIds ?? Array.Empty<int>()).Where(id => id > 0).Distinct().ToList();
+        var toppingsById = allToppingIds.Count == 0
+            ? new Dictionary<int, MenuItemTopping>()
+            : await _db.MenuItemToppings.AsNoTracking()
+                .Where(t => allToppingIds.Contains(t.Id))
+                .ToDictionaryAsync(t => t.Id);
+
+        var pricedLines = new List<PricedLine>();
         var lineInfos = new List<OrderLineInfo>();
         foreach (var line in lines)
         {
@@ -82,7 +89,10 @@ public sealed class OrderStatusService
                 line.Quantity,
                 item is not null && item.IsAvailable && !item.IsDeleted,
                 item is not null && hubBrands.Contains(item.BrandId))); // BR12
-            if (item is not null) pricedLines.Add((item, line.Quantity));
+            if (item is null) continue;
+            var (priced, topErr) = MenuToppingPricing.PriceLine(item, line.Quantity, line.ToppingIds, toppingsById);
+            if (topErr is not null) return EditResult.Fail(topErr);
+            pricedLines.Add(priced!);
         }
         var errors = OrderLineValidator.Validate(lineInfos);
         if (errors.Count > 0) return EditResult.Fail(string.Join(" ", errors));
@@ -99,7 +109,7 @@ public sealed class OrderStatusService
 
         // BR17: these four values are exactly the placement snapshot - no current-condition lookups.
         var pricing = _pricing.Calculate(new PricingInput(
-            pricedLines.Sum(x => x.Item.Price * x.Quantity),
+            pricedLines.Sum(x => x.UnitPrice * x.Quantity),
             order.SnapshotHubLoad, order.SnapshotDistanceKm, order.PlacedAt, order.SnapshotHeavyRain,
             voucher));
         if (!pricing.Accepted) return EditResult.Fail(pricing.Reason.ToString());
@@ -108,17 +118,27 @@ public sealed class OrderStatusService
         await using var transaction = await _db.Database.BeginTransactionAsync();
         try
         {
-            var tracked = await _db.Orders.Include(o => o.Lines).SingleAsync(o => o.Id == orderId);
+            var tracked = await _db.Orders.Include(o => o.Lines).ThenInclude(l => l.Toppings).SingleAsync(o => o.Id == orderId);
             _db.OrderLines.RemoveRange(tracked.Lines);
-            foreach (var (item, quantity) in pricedLines)
+            foreach (var line in pricedLines)
             {
-                _db.OrderLines.Add(new OrderLine
+                var row = new OrderLine
                 {
                     OrderId = orderId,
-                    MenuItemId = item.Id,
-                    Quantity = quantity,
-                    UnitPrice = item.Price
-                });
+                    MenuItemId = line.Item.Id,
+                    Quantity = line.Quantity,
+                    UnitPrice = line.UnitPrice
+                };
+                foreach (var top in line.Toppings)
+                {
+                    row.Toppings.Add(new OrderLineTopping
+                    {
+                        MenuItemToppingId = top.Id,
+                        Name = top.Name,
+                        ExtraPrice = top.ExtraPrice
+                    });
+                }
+                _db.OrderLines.Add(row);
             }
 
             tracked.Subtotal = price.Subtotal;

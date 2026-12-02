@@ -13,12 +13,32 @@ public sealed class CartLine
     public string Name { get; set; } = string.Empty;
     public string Category { get; set; } = string.Empty;
     public decimal UnitPrice { get; set; }
+    public int[] ToppingIds { get; set; } = Array.Empty<int>();
+    public string[] ToppingLabels { get; set; } = Array.Empty<string>();
+    public string ToppingIdsCsv
+    {
+        get => ToppingIds.Length == 0 ? string.Empty : string.Join(',', ToppingIds);
+        set => ToppingIds = CartToppingIds.Parse(value);
+    }
+}
+
+public static class CartToppingIds
+{
+    public static int[] Parse(string? csv) =>
+        string.IsNullOrWhiteSpace(csv)
+            ? Array.Empty<int>()
+            : csv.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(s => int.TryParse(s, out var id) && id > 0 ? id : 0)
+                .Where(id => id > 0)
+                .Distinct()
+                .ToArray();
 }
 
 public sealed class CartInput
 {
     public int MenuItemId { get; set; }
     public int Quantity { get; set; }
+    public int[] ToppingIds { get; set; } = Array.Empty<int>();
 }
 
 public sealed class HubsViewModel

@@ -18,6 +18,7 @@ public sealed class OrderReadService
             .IgnoreQueryFilters()
             .AsNoTracking()
             .Include(o => o.Lines).ThenInclude(l => l.MenuItem)
+            .Include(o => o.Lines).ThenInclude(l => l.Toppings)
             .SingleAsync(o => o.Id == orderId);
 
         return new OrderDetailDto(
@@ -26,7 +27,10 @@ public sealed class OrderReadService
             order.SnapshotDistanceKm, order.SnapshotHubLoad, order.SnapshotHeavyRain,
             order.VoucherId, order.VoucherNote,
             order.Lines.Select(l => new OrderLineDto(
-                l.MenuItemId, l.MenuItem.Name, l.MenuItem.Category, l.Quantity, l.UnitPrice)).ToList(),
+                l.MenuItemId, l.MenuItem.Name, l.MenuItem.Category, l.Quantity, l.UnitPrice,
+                l.Toppings.OrderBy(t => t.Id).Select(t => t.Name).ToList(),
+                l.Toppings.Where(t => t.MenuItemToppingId is > 0).Select(t => t.MenuItemToppingId!.Value).ToList()))
+                .ToList(),
             order.AssignedShipperId,
             order.ShipperTip);
     }
@@ -77,7 +81,8 @@ public sealed record OrderDetailDto(
     decimal ShipperTip = 0m);
 
 public sealed record OrderLineDto(
-    int MenuItemId, string ItemName, string Category, int Quantity, decimal UnitPrice);
+    int MenuItemId, string ItemName, string Category, int Quantity, decimal UnitPrice,
+    IReadOnlyList<string> ToppingNames = null!, IReadOnlyList<int> ToppingIds = null!);
 
 public sealed record OrderListItemDto(
     int Id, OrderStatus Status, DateTime PlacedAt, decimal Total, int LineCount,

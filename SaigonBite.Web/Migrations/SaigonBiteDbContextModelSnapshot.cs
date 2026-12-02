@@ -113,6 +113,11 @@ namespace SaigonBite.Web.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("ImageUrl")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
@@ -123,11 +128,6 @@ namespace SaigonBite.Web.Migrations
                     b.Property<string>("PrimaryDistrict")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("ImageUrl")
-                        .IsRequired()
-                        .HasMaxLength(256)
-                        .HasColumnType("nvarchar(256)");
 
                     b.Property<string>("Tagline")
                         .IsRequired()
@@ -472,6 +472,16 @@ namespace SaigonBite.Web.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("ImageUrl")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
                     b.Property<bool>("IsAvailable")
                         .HasColumnType("bit");
 
@@ -498,6 +508,8 @@ namespace SaigonBite.Web.Migrations
                             Id = 1,
                             BrandId = 1,
                             Category = "Noodles",
+                            Description = "Slow-simmered beef broth, rice noodles, thin beef slices, herbs and lime.",
+                            ImageUrl = "",
                             IsAvailable = true,
                             IsDeleted = false,
                             Name = "Pho Bo",
@@ -508,6 +520,8 @@ namespace SaigonBite.Web.Migrations
                             Id = 2,
                             BrandId = 1,
                             Category = "Rice",
+                            Description = "Broken rice with grilled pork chop, egg meatloaf, pickled vegetables and fish sauce.",
+                            ImageUrl = "",
                             IsAvailable = true,
                             IsDeleted = false,
                             Name = "Com Tam",
@@ -518,6 +532,8 @@ namespace SaigonBite.Web.Migrations
                             Id = 3,
                             BrandId = 2,
                             Category = "Drinks",
+                            Description = "Robusta coffee with condensed milk over ice.",
+                            ImageUrl = "",
                             IsAvailable = true,
                             IsDeleted = false,
                             Name = "Ca Phe Sua Da",
@@ -528,6 +544,8 @@ namespace SaigonBite.Web.Migrations
                             Id = 4,
                             BrandId = 2,
                             Category = "Drinks",
+                            Description = "Strong black Vietnamese coffee, served hot or iced.",
+                            ImageUrl = "",
                             IsAvailable = true,
                             IsDeleted = false,
                             Name = "Ca Phe Den",
@@ -538,6 +556,8 @@ namespace SaigonBite.Web.Migrations
                             Id = 5,
                             BrandId = 3,
                             Category = "Dessert",
+                            Description = "Three-color dessert with mung beans, jelly and coconut milk.",
+                            ImageUrl = "",
                             IsAvailable = true,
                             IsDeleted = false,
                             Name = "Che Ba Mau",
@@ -548,10 +568,124 @@ namespace SaigonBite.Web.Migrations
                             Id = 6,
                             BrandId = 3,
                             Category = "Dessert",
+                            Description = "Sweet mung bean pudding with coconut cream and crushed ice.",
+                            ImageUrl = "",
                             IsAvailable = true,
                             IsDeleted = false,
                             Name = "Che Dau Xanh",
                             Price = 45000m
+                        });
+                });
+
+            modelBuilder.Entity("SaigonBite.Web.Data.MenuItemTopping", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("ExtraPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("MenuItemId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MenuItemId");
+
+                    b.ToTable("MenuItemToppings", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            ExtraPrice = 15000m,
+                            MenuItemId = 1,
+                            Name = "Extra beef",
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = 2,
+                            ExtraPrice = 12000m,
+                            MenuItemId = 1,
+                            Name = "Beef tendon",
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = 3,
+                            ExtraPrice = 10000m,
+                            MenuItemId = 1,
+                            Name = "Large portion",
+                            SortOrder = 3
+                        },
+                        new
+                        {
+                            Id = 4,
+                            ExtraPrice = 8000m,
+                            MenuItemId = 2,
+                            Name = "Extra fried egg",
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = 5,
+                            ExtraPrice = 20000m,
+                            MenuItemId = 2,
+                            Name = "Grilled ribs",
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = 6,
+                            ExtraPrice = 0m,
+                            MenuItemId = 3,
+                            Name = "Less ice",
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = 7,
+                            ExtraPrice = 10000m,
+                            MenuItemId = 3,
+                            Name = "Extra espresso shot",
+                            SortOrder = 2
+                        },
+                        new
+                        {
+                            Id = 8,
+                            ExtraPrice = 0m,
+                            MenuItemId = 4,
+                            Name = "Less ice",
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = 9,
+                            ExtraPrice = 5000m,
+                            MenuItemId = 5,
+                            Name = "Extra coconut",
+                            SortOrder = 1
+                        },
+                        new
+                        {
+                            Id = 10,
+                            ExtraPrice = 5000m,
+                            MenuItemId = 6,
+                            Name = "Extra toppings",
+                            SortOrder = 1
                         });
                 });
 
@@ -696,6 +830,36 @@ namespace SaigonBite.Web.Migrations
                     b.HasIndex("OrderId");
 
                     b.ToTable("OrderLines", (string)null);
+                });
+
+            modelBuilder.Entity("SaigonBite.Web.Data.OrderLineTopping", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("ExtraPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("MenuItemToppingId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<int>("OrderLineId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrderLineId");
+
+                    b.ToTable("OrderLineToppings", (string)null);
                 });
 
             modelBuilder.Entity("SaigonBite.Web.Data.OrderStatusHistory", b =>
@@ -1514,6 +1678,17 @@ namespace SaigonBite.Web.Migrations
                     b.Navigation("Brand");
                 });
 
+            modelBuilder.Entity("SaigonBite.Web.Data.MenuItemTopping", b =>
+                {
+                    b.HasOne("SaigonBite.Web.Data.MenuItem", "MenuItem")
+                        .WithMany("Toppings")
+                        .HasForeignKey("MenuItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("MenuItem");
+                });
+
             modelBuilder.Entity("SaigonBite.Web.Data.Order", b =>
                 {
                     b.HasOne("SaigonBite.Web.Data.User", "AssignedShipper")
@@ -1571,6 +1746,17 @@ namespace SaigonBite.Web.Migrations
                     b.Navigation("MenuItem");
 
                     b.Navigation("Order");
+                });
+
+            modelBuilder.Entity("SaigonBite.Web.Data.OrderLineTopping", b =>
+                {
+                    b.HasOne("SaigonBite.Web.Data.OrderLine", "OrderLine")
+                        .WithMany("Toppings")
+                        .HasForeignKey("OrderLineId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("OrderLine");
                 });
 
             modelBuilder.Entity("SaigonBite.Web.Data.OrderStatusHistory", b =>
@@ -1722,6 +1908,11 @@ namespace SaigonBite.Web.Migrations
                     b.Navigation("HubBrands");
                 });
 
+            modelBuilder.Entity("SaigonBite.Web.Data.MenuItem", b =>
+                {
+                    b.Navigation("Toppings");
+                });
+
             modelBuilder.Entity("SaigonBite.Web.Data.Order", b =>
                 {
                     b.Navigation("Lines");
@@ -1731,6 +1922,11 @@ namespace SaigonBite.Web.Migrations
                     b.Navigation("ShipperAssignments");
 
                     b.Navigation("StatusHistory");
+                });
+
+            modelBuilder.Entity("SaigonBite.Web.Data.OrderLine", b =>
+                {
+                    b.Navigation("Toppings");
                 });
 
             modelBuilder.Entity("SaigonBite.Web.Data.User", b =>

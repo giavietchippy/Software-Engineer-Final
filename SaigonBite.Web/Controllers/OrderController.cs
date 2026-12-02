@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using SaigonBite.Core;
 using SaigonBite.Core.Payments;
 using SaigonBite.Core.Pricing;
+using SaigonBite.Web.Data;
 using SaigonBite.Web.Models;
 using SaigonBite.Web.Services;
 
@@ -18,6 +19,11 @@ namespace SaigonBite.Web.Controllers;
 public sealed class OrderController : Controller
 {
     private const string CartKey = "SaigonBite.Cart";
+
+    private static readonly JsonSerializerOptions MenuCartJson = new()
+    {
+        PropertyNameCaseInsensitive = true
+    };
 
     private readonly OrderService _orders;
     private readonly OrderStatusService _status;
@@ -86,17 +92,56 @@ public sealed class OrderController : Controller
 
     // FR-C2: only positive quantities become cart lines; BR12 is still checked by the service.
     [HttpPost]
-    public IActionResult Cart(int hubId, int[] itemIds, int[] quantities)
+    public IActionResult Cart(int hubId, string? cartLinesJson, int[] itemIds, int[] quantities, string[]? toppingIds)
     {
-        var ids = itemIds ?? Array.Empty<int>();
-        var qs = quantities ?? Array.Empty<int>();
-        var cart = new List<CartInput>();
-        for (var i = 0; i < Math.Min(ids.Length, qs.Length); i++)
-            if (qs[i] > 0)
-                cart.Add(new CartInput { MenuItemId = ids[i], Quantity = qs[i] });
+        var cart = TryParseMenuCartJson(cartLinesJson);
+        if (cart.Count == 0)
+            cart = BuildCartFromMenuForm(itemIds, quantities, toppingIds);
 
         TempData[CartKey] = JsonSerializer.Serialize(cart);
         return RedirectToAction(nameof(Checkout), new { hubId });
+    }
+
+    private static List<CartInput> TryParseMenuCartJson(string? cartLinesJson)
+    {
+        if (string.IsNullOrWhiteSpace(cartLinesJson)) return new List<CartInput>();
+        try
+        {
+            return (JsonSerializer.Deserialize<List<MenuCartLinePost>>(cartLinesJson, MenuCartJson)
+                    ?? new List<MenuCartLinePost>())
+                .Where(l => l.MenuItemId > 0 && l.Quantity > 0)
+                .Select(l => new CartInput
+                {
+                    MenuItemId = l.MenuItemId,
+                    Quantity = l.Quantity,
+                    ToppingIds = l.ToppingIds ?? Array.Empty<int>()
+                })
+                .ToList();
+        }
+        catch (JsonException)
+        {
+            return new List<CartInput>();
+        }
+    }
+
+    private static List<CartInput> BuildCartFromMenuForm(int[]? itemIds, int[]? quantities, string[]? toppingIds)
+    {
+        var ids = itemIds ?? Array.Empty<int>();
+        var qs = quantities ?? Array.Empty<int>();
+        var tops = toppingIds ?? Array.Empty<string>();
+        var cart = new List<CartInput>();
+        for (var i = 0; i < Math.Min(ids.Length, qs.Length); i++)
+        {
+            if (qs[i] <= 0) continue;
+            var topCsv = i < tops.Length ? tops[i] : string.Empty;
+            cart.Add(new CartInput
+            {
+                MenuItemId = ids[i],
+                Quantity = qs[i],
+                ToppingIds = CartToppingIds.Parse(topCsv)
+            });
+        }
+        return cart;
     }
 
     // A-06: entering Checkout draws the distance once and seals it in a ticket (no client ticket here).
@@ -190,7 +235,8 @@ public sealed class OrderController : Controller
                 Name = l.ItemName,
                 Category = l.Category,
                 UnitPrice = l.UnitPrice,
-                Quantity = l.Quantity
+                Quantity = l.Quantity,
+                ToppingIds = l.ToppingIds?.ToArray() ?? Array.Empty<int>()
             }).ToList()
         });
     }
@@ -198,7 +244,7 @@ public sealed class OrderController : Controller
     [HttpPost]
     public async Task<IActionResult> Edit(EditItemsViewModel model)
     {
-        var lines = model.Lines.Select(l => new OrderLineInput(l.MenuItemId, l.Quantity)).ToList();
+        var lines = model.Lines.Select(l => new OrderLineInput(l.MenuItemId, l.Quantity, l.ToppingIds)).ToList();
         var result = await _status.EditItemsAsync(model.OrderId, CurrentUserId(), lines);
         if (!result.Accepted)
         {
@@ -294,13 +340,21 @@ public sealed class OrderController : Controller
 
         var cart = MergeWithStoredCart(ResolveCart(input));
         var items = await _orders.GetItemsAsync(cart.Select(c => c.MenuItemId));
+        var toppingIds = cart.SelectMany(c => c.ToppingIds).Distinct().ToList();
+        var toppingsById = await _orders.GetToppingEntitiesAsync(toppingIds);
         input.Lines = cart.Where(c => items.ContainsKey(c.MenuItemId)).Select(c =>
         {
             var item = items[c.MenuItemId];
+            var stub = new MenuItem { Id = item.Id, Price = item.Price };
+            var (priced, _) = MenuToppingPricing.PriceLine(stub, c.Quantity, c.ToppingIds, toppingsById);
+            var unit = priced?.UnitPrice ?? item.Price;
             return new CartLine
             {
                 MenuItemId = item.Id, Quantity = c.Quantity, Name = item.Name,
-                Category = item.Category, UnitPrice = item.Price
+                Category = item.Category, UnitPrice = unit, ToppingIds = c.ToppingIds,
+                ToppingLabels = c.ToppingIds
+                    .Select(id => toppingsById.TryGetValue(id, out var t) ? t.Name : string.Empty)
+                    .ToArray()
             };
         }).ToList();
 
@@ -360,7 +414,7 @@ public sealed class OrderController : Controller
     private PlaceOrderInput ToPlaceInput(CheckoutViewModel m, decimal distanceKm) => new(
         CurrentUserId(), m.HubId, m.District ?? string.Empty,
         m.Lines.Where(l => l.Quantity > 0)
-            .Select(l => new OrderLineInput(l.MenuItemId, l.Quantity)).ToList(),
+            .Select(l => new OrderLineInput(l.MenuItemId, l.Quantity, l.ToppingIds)).ToList(),
         m.PaymentMethod,
         string.IsNullOrWhiteSpace(m.VoucherCode) ? null : new[] { m.VoucherCode },
         m.DeliveryAddress ?? string.Empty, m.HotelName ?? string.Empty, m.RoomNumber ?? string.Empty,
@@ -371,7 +425,12 @@ public sealed class OrderController : Controller
     {
         var posted = input.Lines
             .Where(l => l.MenuItemId > 0 && l.Quantity > 0)
-            .Select(l => new CartInput { MenuItemId = l.MenuItemId, Quantity = l.Quantity })
+            .Select(l => new CartInput
+            {
+                MenuItemId = l.MenuItemId,
+                Quantity = l.Quantity,
+                ToppingIds = l.ToppingIds
+            })
             .ToList();
         return posted;
     }
@@ -396,7 +455,12 @@ public sealed class OrderController : Controller
     {
         var cart = lines
             .Where(l => l.MenuItemId > 0 && l.Quantity > 0)
-            .Select(l => new CartInput { MenuItemId = l.MenuItemId, Quantity = l.Quantity })
+            .Select(l => new CartInput
+            {
+                MenuItemId = l.MenuItemId,
+                Quantity = l.Quantity,
+                ToppingIds = l.ToppingIds
+            })
             .ToList();
         if (cart.Count == 0)
             TempData.Remove(CartKey);

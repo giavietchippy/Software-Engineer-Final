@@ -539,6 +539,34 @@
   <data name="ProfileAvatarFormatsHint" xml:space="preserve"><value>JPEG, PNG, WebP hoặc GIF tối đa 512 KB. Xem trước cập nhật ngay.</value></data>
   <data name="FileChooseFile" xml:space="preserve"><value>Chọn tệp</value></data>
   <data name="FileNoFileChosen" xml:space="preserve"><value>Chưa chọn tệp</value></data>
+  <data name="MenuDetailOpen" xml:space="preserve"><value>Xem</value></data>
+  <data name="MenuDetailClose" xml:space="preserve"><value>Đóng</value></data>
+  <data name="MenuDetailDone" xml:space="preserve"><value>Lưu lựa chọn</value></data>
+  <data name="MenuToppings" xml:space="preserve"><value>Topping</value></data>
+  <data name="MenuToppingsAvailable" xml:space="preserve"><value>Có topping</value></data>
+  <data name="MenuToppingFree" xml:space="preserve"><value>Miễn phí</value></data>
+  <data name="MenuLineToppings" xml:space="preserve"><value>Topping: {0}</value></data>
+  <data name="MenuPortionLabel" xml:space="preserve"><value>Món {0} / {1}</value></data>
+  <data name="MenuNoToppings" xml:space="preserve"><value>Không topping (món gốc)</value></data>
+  <data name="MenuSetQtyFirst" xml:space="preserve"><value>Chọn số lượng trên menu trước, rồi chọn topping cho từng phần.</value></data>
+  <data name="MenuToppingsPerItem" xml:space="preserve"><value>Topping theo từng phần</value></data>
+  <data name="MenuPriceMixed" xml:space="preserve"><value>Giá theo topping</value></data>
+  <data name="SeedMenuItemDetail_1" xml:space="preserve"><value>Nước dùng bò hầm lâu, bánh phở, thịt bò thái mỏng, rau thơm và chanh.</value></data>
+  <data name="SeedMenuItemDetail_2" xml:space="preserve"><value>Cơm tấm sườn nướng, chả trứng, dưa leo và nước mắm.</value></data>
+  <data name="SeedMenuItemDetail_3" xml:space="preserve"><value>Cà phê robusta pha với sữa đặc, đá viên.</value></data>
+  <data name="SeedMenuItemDetail_4" xml:space="preserve"><value>Cà phê đen đậm kiểu Việt, uống nóng hoặc đá.</value></data>
+  <data name="SeedMenuItemDetail_5" xml:space="preserve"><value>Chè ba màu đậu, thạch và cốt dừa.</value></data>
+  <data name="SeedMenuItemDetail_6" xml:space="preserve"><value>Chè đậu xanh béo, cốt dừa và đá.</value></data>
+  <data name="SeedTopping_1" xml:space="preserve"><value>Thêm thịt bò</value></data>
+  <data name="SeedTopping_2" xml:space="preserve"><value>Gân bò</value></data>
+  <data name="SeedTopping_3" xml:space="preserve"><value>Phần lớn</value></data>
+  <data name="SeedTopping_4" xml:space="preserve"><value>Thêm trứng</value></data>
+  <data name="SeedTopping_5" xml:space="preserve"><value>Thêm sườn nướng</value></data>
+  <data name="SeedTopping_6" xml:space="preserve"><value>Ít đá</value></data>
+  <data name="SeedTopping_7" xml:space="preserve"><value>Thêm shot espresso</value></data>
+  <data name="SeedTopping_8" xml:space="preserve"><value>Ít đá</value></data>
+  <data name="SeedTopping_9" xml:space="preserve"><value>Thêm dừa</value></data>
+  <data name="SeedTopping_10" xml:space="preserve"><value>Thêm topping</value></data>
   <data name="MenuPreviouslyOrdered" xml:space="preserve"><value>Đã từng đặt:</value></data>
   <data name="ReviewPlaceOrderFirst" xml:space="preserve"><value>Hãy đặt món tại bếp này trước, sau khi giao hàng bạn có thể đánh giá tại đây.</value></data>
   <data name="ReviewOrderTagReviewed" xml:space="preserve"><value> · đã đánh giá</value></data>

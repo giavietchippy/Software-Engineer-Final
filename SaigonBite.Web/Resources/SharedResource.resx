@@ -539,6 +539,34 @@
   <data name="ProfileAvatarFormatsHint" xml:space="preserve"><value>JPEG, PNG, WebP, or GIF up to 512 KB. Preview updates instantly.</value></data>
   <data name="FileChooseFile" xml:space="preserve"><value>Choose file</value></data>
   <data name="FileNoFileChosen" xml:space="preserve"><value>No file chosen</value></data>
+  <data name="MenuDetailOpen" xml:space="preserve"><value>Details for</value></data>
+  <data name="MenuDetailClose" xml:space="preserve"><value>Close</value></data>
+  <data name="MenuDetailDone" xml:space="preserve"><value>Apply choices</value></data>
+  <data name="MenuToppings" xml:space="preserve"><value>Toppings</value></data>
+  <data name="MenuToppingsAvailable" xml:space="preserve"><value>Toppings available</value></data>
+  <data name="MenuToppingFree" xml:space="preserve"><value>Free</value></data>
+  <data name="MenuLineToppings" xml:space="preserve"><value>Toppings: {0}</value></data>
+  <data name="MenuPortionLabel" xml:space="preserve"><value>Item {0} of {1}</value></data>
+  <data name="MenuNoToppings" xml:space="preserve"><value>No toppings (base dish only)</value></data>
+  <data name="MenuSetQtyFirst" xml:space="preserve"><value>Add a quantity on the menu first, then choose toppings for each item.</value></data>
+  <data name="MenuToppingsPerItem" xml:space="preserve"><value>Toppings for each item</value></data>
+  <data name="MenuPriceMixed" xml:space="preserve"><value>Varies by toppings</value></data>
+  <data name="SeedMenuItemDetail_1" xml:space="preserve"><value>Slow-simmered beef broth, rice noodles, thin beef slices, herbs and lime.</value></data>
+  <data name="SeedMenuItemDetail_2" xml:space="preserve"><value>Broken rice with grilled pork chop, egg meatloaf, pickled vegetables and fish sauce.</value></data>
+  <data name="SeedMenuItemDetail_3" xml:space="preserve"><value>Robusta coffee with condensed milk over ice.</value></data>
+  <data name="SeedMenuItemDetail_4" xml:space="preserve"><value>Strong black Vietnamese coffee, served hot or iced.</value></data>
+  <data name="SeedMenuItemDetail_5" xml:space="preserve"><value>Three-color dessert with mung beans, jelly and coconut milk.</value></data>
+  <data name="SeedMenuItemDetail_6" xml:space="preserve"><value>Sweet mung bean pudding with coconut cream and crushed ice.</value></data>
+  <data name="SeedTopping_1" xml:space="preserve"><value>Extra beef</value></data>
+  <data name="SeedTopping_2" xml:space="preserve"><value>Beef tendon</value></data>
+  <data name="SeedTopping_3" xml:space="preserve"><value>Large portion</value></data>
+  <data name="SeedTopping_4" xml:space="preserve"><value>Extra fried egg</value></data>
+  <data name="SeedTopping_5" xml:space="preserve"><value>Grilled ribs</value></data>
+  <data name="SeedTopping_6" xml:space="preserve"><value>Less ice</value></data>
+  <data name="SeedTopping_7" xml:space="preserve"><value>Extra espresso shot</value></data>
+  <data name="SeedTopping_8" xml:space="preserve"><value>Less ice</value></data>
+  <data name="SeedTopping_9" xml:space="preserve"><value>Extra coconut</value></data>
+  <data name="SeedTopping_10" xml:space="preserve"><value>Extra toppings</value></data>
   <data name="MenuPreviouslyOrdered" xml:space="preserve"><value>Previously ordered:</value></data>
   <data name="ReviewPlaceOrderFirst" xml:space="preserve"><value>Place an order from this kitchen first, then rate it here after delivery.</value></data>
   <data name="ReviewOrderTagReviewed" xml:space="preserve"><value> · reviewed</value></data>

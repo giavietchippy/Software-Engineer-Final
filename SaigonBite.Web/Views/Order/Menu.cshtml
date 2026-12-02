@@ -1,7 +1,23 @@
 @model MenuViewModel
+@using System.Text.Json
 @{
     ViewData["Title"] = L["MenuTitle"];
     var itemCount = Model.Brands.Sum(b => b.Items.Count);
+    var menuCatalog = Model.Brands.SelectMany(b => b.Items).Select(i => new
+    {
+        id = i.Id,
+        name = CatalogLocalization.MenuItem(L, i.Id, i.Name),
+        desc = CatalogLocalization.MenuItemDetail(L, i.Id, i.Description),
+        cat = L["Category" + i.Category].Value,
+        price = i.Price,
+        img = Url.Content(string.IsNullOrEmpty(i.ImageUrl) ? "" : i.ImageUrl),
+        toppings = (i.Toppings ?? Array.Empty<MenuItemToppingView>()).Select(t => new
+        {
+            id = t.Id,
+            name = CatalogLocalization.Topping(L, t.Id, t.Name),
+            extra = t.ExtraPrice
+        })
+    }).ToList();
 }
 
 <section class="sb-cover">
@@ -85,6 +101,7 @@ else
     <div class="alert alert-secondary small" id="sb-nomatch" role="status" hidden>@L["NoDishMatch"]</div>
     <form asp-action="Cart" method="post" id="sb-menu-form">
         <input type="hidden" name="hubId" value="@Model.HubId" />
+        <input type="hidden" name="cartLinesJson" id="sb-cart-lines-json" value="" />
         @foreach (var brand in Model.Brands.Where(b => b.Items.Count > 0))
         {
             <section class="sb-brandblock sb-rise" aria-label="@CatalogLocalization.Brand(L, brand.Id, brand.Name)" data-brand-block>
@@ -95,7 +112,7 @@ else
                 @foreach (var item in brand.Items)
                 {
                     var stockMax = item.StockQuantity is { } sq and > 0 ? Math.Min(sq, 20) : 20;
-                    <div class="sb-item" data-item-row data-cat="@item.Category" data-name="@CatalogLocalization.MenuItem(L, item.Id, item.Name)" data-price="@item.Price.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                    <div class="sb-item sb-item--detail" data-item-row data-menu-detail data-item-id="@item.Id" data-cat="@item.Category" data-name="@CatalogLocalization.MenuItem(L, item.Id, item.Name)" data-price="@item.Price.ToString(System.Globalization.CultureInfo.InvariantCulture)">
                         <div class="sb-photo @(string.IsNullOrEmpty(item.ImageUrl) ? "" : "has-img")" data-img-base="/images/menu/@item.Id" data-img-name="@item.Name">
                             @if (!string.IsNullOrEmpty(item.ImageUrl))
                             {
@@ -107,14 +124,25 @@ else
                             }
                         </div>
                         <div class="sb-item-info">
-                            <div class="sb-item-name">@CatalogLocalization.MenuItem(L, item.Id, item.Name)</div>
+                            <div class="d-flex align-items-start justify-content-between gap-2">
+                                <div class="sb-item-name flex-grow-1">@CatalogLocalization.MenuItem(L, item.Id, item.Name)</div>
+                                <button type="button" class="btn btn-sm btn-outline-secondary sb-item-detail-btn" data-menu-detail-btn>@L["MenuDetailOpen"]</button>
+                            </div>
                             <div class="sb-item-cat">@L["Category" + item.Category]</div>
+                            @if (!string.IsNullOrWhiteSpace(item.Description))
+                            {
+                                <div class="small text-muted sb-item-teaser">@(CatalogLocalization.MenuItemDetail(L, item.Id, item.Description).Length > 72 ? CatalogLocalization.MenuItemDetail(L, item.Id, item.Description)[..72] + "…" : CatalogLocalization.MenuItemDetail(L, item.Id, item.Description))</div>
+                            }
+                            @if (item.Toppings?.Count > 0)
+                            {
+                                <div class="small"><span class="sb-pill">@L["MenuToppingsAvailable"]</span></div>
+                            }
                             @if (item.StockQuantity is { } left)
                             {
                                 <div class="small text-muted">@L["MenuStockLeft", left]</div>
                             }
                         </div>
-                        <div class="sb-price">@item.Price.ToString("N0")&nbsp;₫</div>
+                        <div class="sb-price" data-row-price>@item.Price.ToString("N0")&nbsp;₫</div>
                         <div class="sb-stepper">
                             <button type="button" data-step="-1" aria-label="− @item.Name">−</button>
                             <input type="number" min="0" max="@stockMax" step="1" name="quantities" value="0"
@@ -124,6 +152,7 @@ else
                             <button type="button" data-step="1" aria-label="+ @item.Name" title="@L["AddItem"]">+</button>
                         </div>
                         <input type="hidden" name="itemIds" value="@item.Id" />
+                        <input type="hidden" value="[]" data-unit-toppings autocomplete="off" />
                     </div>
                 }
             </section>
@@ -140,4 +169,6 @@ else
             </div>
         </div>
     </form>
+    <partial name="_MenuItemDetailModal" />
+    <script type="application/json" id="sb-menu-catalog">@Html.Raw(JsonSerializer.Serialize(menuCatalog))</script>
 }

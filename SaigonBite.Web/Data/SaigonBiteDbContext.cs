@@ -16,6 +16,8 @@ public class SaigonBiteDbContext : DbContext
     public DbSet<Brand> Brands => Set<Brand>();
     public DbSet<HubBrand> HubBrands => Set<HubBrand>();
     public DbSet<MenuItem> MenuItems => Set<MenuItem>();
+    public DbSet<MenuItemTopping> MenuItemToppings => Set<MenuItemTopping>();
+    public DbSet<OrderLineTopping> OrderLineToppings => Set<OrderLineTopping>();
     public DbSet<Voucher> Vouchers => Set<Voucher>();
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<OrderLine> OrderLines => Set<OrderLine>();
@@ -122,8 +124,27 @@ public class SaigonBiteDbContext : DbContext
         {
             e.HasKey(x => x.Id);
             e.Property(x => x.ImageUrl).HasMaxLength(256);
+            e.Property(x => x.Description).HasMaxLength(2000);
             e.HasOne(x => x.Brand).WithMany(x => x.MenuItems).HasForeignKey(x => x.BrandId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<MenuItemTopping>(e =>
+        {
+            e.ToTable("MenuItemToppings");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Name).HasMaxLength(120);
+            e.HasOne(x => x.MenuItem).WithMany(x => x.Toppings).HasForeignKey(x => x.MenuItemId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<OrderLineTopping>(e =>
+        {
+            e.ToTable("OrderLineToppings");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Name).HasMaxLength(120);
+            e.HasOne(x => x.OrderLine).WithMany(x => x.Toppings).HasForeignKey(x => x.OrderLineId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<Voucher>(e =>
@@ -305,12 +326,24 @@ public class SaigonBiteDbContext : DbContext
             new HubBrand { HubId = 3, BrandId = 3 });
 
         modelBuilder.Entity<MenuItem>().HasData(
-            new MenuItem { Id = 1, BrandId = 1, Name = "Pho Bo", Category = "Noodles", Price = 55_000m },
-            new MenuItem { Id = 2, BrandId = 1, Name = "Com Tam", Category = "Rice", Price = 60_000m },
-            new MenuItem { Id = 3, BrandId = 2, Name = "Ca Phe Sua Da", Category = "Drinks", Price = 35_000m },
-            new MenuItem { Id = 4, BrandId = 2, Name = "Ca Phe Den", Category = "Drinks", Price = 30_000m },
-            new MenuItem { Id = 5, BrandId = 3, Name = "Che Ba Mau", Category = "Dessert", Price = 40_000m },
-            new MenuItem { Id = 6, BrandId = 3, Name = "Che Dau Xanh", Category = "Dessert", Price = 45_000m });
+            new MenuItem { Id = 1, BrandId = 1, Name = "Pho Bo", Category = "Noodles", Price = 55_000m, Description = "Slow-simmered beef broth, rice noodles, thin beef slices, herbs and lime." },
+            new MenuItem { Id = 2, BrandId = 1, Name = "Com Tam", Category = "Rice", Price = 60_000m, Description = "Broken rice with grilled pork chop, egg meatloaf, pickled vegetables and fish sauce." },
+            new MenuItem { Id = 3, BrandId = 2, Name = "Ca Phe Sua Da", Category = "Drinks", Price = 35_000m, Description = "Robusta coffee with condensed milk over ice." },
+            new MenuItem { Id = 4, BrandId = 2, Name = "Ca Phe Den", Category = "Drinks", Price = 30_000m, Description = "Strong black Vietnamese coffee, served hot or iced." },
+            new MenuItem { Id = 5, BrandId = 3, Name = "Che Ba Mau", Category = "Dessert", Price = 40_000m, Description = "Three-color dessert with mung beans, jelly and coconut milk." },
+            new MenuItem { Id = 6, BrandId = 3, Name = "Che Dau Xanh", Category = "Dessert", Price = 45_000m, Description = "Sweet mung bean pudding with coconut cream and crushed ice." });
+
+        modelBuilder.Entity<MenuItemTopping>().HasData(
+            new MenuItemTopping { Id = 1, MenuItemId = 1, Name = "Extra beef", ExtraPrice = 15_000m, SortOrder = 1 },
+            new MenuItemTopping { Id = 2, MenuItemId = 1, Name = "Beef tendon", ExtraPrice = 12_000m, SortOrder = 2 },
+            new MenuItemTopping { Id = 3, MenuItemId = 1, Name = "Large portion", ExtraPrice = 10_000m, SortOrder = 3 },
+            new MenuItemTopping { Id = 4, MenuItemId = 2, Name = "Extra fried egg", ExtraPrice = 8_000m, SortOrder = 1 },
+            new MenuItemTopping { Id = 5, MenuItemId = 2, Name = "Grilled ribs", ExtraPrice = 20_000m, SortOrder = 2 },
+            new MenuItemTopping { Id = 6, MenuItemId = 3, Name = "Less ice", ExtraPrice = 0m, SortOrder = 1 },
+            new MenuItemTopping { Id = 7, MenuItemId = 3, Name = "Extra espresso shot", ExtraPrice = 10_000m, SortOrder = 2 },
+            new MenuItemTopping { Id = 8, MenuItemId = 4, Name = "Less ice", ExtraPrice = 0m, SortOrder = 1 },
+            new MenuItemTopping { Id = 9, MenuItemId = 5, Name = "Extra coconut", ExtraPrice = 5_000m, SortOrder = 1 },
+            new MenuItemTopping { Id = 10, MenuItemId = 6, Name = "Extra toppings", ExtraPrice = 5_000m, SortOrder = 1 });
 
         modelBuilder.Entity<Voucher>().HasData(
             new Voucher

@@ -79,7 +79,14 @@ else
                             <ul class="sb-staffitems">
                                 @foreach (var line in order.Lines)
                                 {
-                                    <li><span class="sb-qty">@line.Quantity ×</span> <span>@CatalogLocalization.MenuItem(L, line.MenuItemId, line.ItemName)</span></li>
+                                    <li>
+                                        <span class="sb-qty">@line.Quantity ×</span>
+                                        <span>@CatalogLocalization.MenuItem(L, line.MenuItemId, line.ItemName)</span>
+                                        @if (line.ToppingNames is { Count: > 0 })
+                                        {
+                                            <span class="small text-muted"> (@L["MenuLineToppings", string.Join(", ", line.ToppingNames)])</span>
+                                        }
+                                    </li>
                                 }
                             </ul>
 

@@ -156,12 +156,20 @@
                                     <div>
                                         <div class="fw-semibold">@CatalogLocalization.MenuItem(L, Model.Lines[i].MenuItemId, Model.Lines[i].Name)</div>
                                         <div class="small text-muted">@L["Category" + Model.Lines[i].Category]</div>
+                                        @if (Model.Lines[i].ToppingIds.Length > 0)
+                                        {
+                                            var tops = Model.Lines[i].ToppingIds.Select((id, j) =>
+                                                CatalogLocalization.Topping(L, id,
+                                                    j < Model.Lines[i].ToppingLabels.Length ? Model.Lines[i].ToppingLabels[j] : string.Empty));
+                                            <div class="small text-muted">@L["MenuLineToppings", string.Join(", ", tops)]</div>
+                                        }
                                     </div>
                                   </div>
                                     <input type="hidden" name="Lines[@i].MenuItemId" value="@Model.Lines[i].MenuItemId" />
                                     <input type="hidden" name="Lines[@i].Name" value="@Model.Lines[i].Name" />
                                     <input type="hidden" name="Lines[@i].Category" value="@Model.Lines[i].Category" />
                                     <input type="hidden" name="Lines[@i].UnitPrice" value="@Model.Lines[i].UnitPrice.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
+                                    <input type="hidden" name="Lines[@i].ToppingIdsCsv" value="@Model.Lines[i].ToppingIdsCsv" />
                                 </td>
                                 <td class="text-end tabular">@Money(Model.Lines[i].UnitPrice)</td>
                                 <td class="text-center">
