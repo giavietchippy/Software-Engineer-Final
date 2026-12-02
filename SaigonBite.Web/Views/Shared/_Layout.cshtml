@@ -283,12 +283,12 @@
                     <aside class="sb-side" aria-label="@L["NavAdmin"]">
                         <p class="sb-side-title">@L["NavAdmin"]</p>
                         <a class="@Active("Admin", "Dashboard")" aria-current="@(Current("Admin", "Dashboard"))" asp-controller="Admin" asp-action="Dashboard">@L["NavDashboard"]</a>
-                        <a class="@Active("Admin", "Accounts")" aria-current="@(Current("Admin", "Accounts"))" asp-controller="Admin" asp-action="Accounts">Account settings</a>
+                        <a class="@Active("Admin", "Accounts")" aria-current="@(Current("Admin", "Accounts"))" asp-controller="Admin" asp-action="Accounts">@L["NavAdminAccountsSettings"]</a>
                         <a class="@Active("Admin", "Orders")" aria-current="@(Current("Admin", "Orders"))" asp-controller="Admin" asp-action="Orders">@L["NavAdminOrders"]</a>
                         <a class="@Active("Admin", "Settings")" aria-current="@(Current("Admin", "Settings"))" asp-controller="Admin" asp-action="Settings">@L["NavSettings"]</a>
-                        <a class="@Active("Admin", "Hubs")" asp-controller="Admin" asp-action="Hubs">Hubs</a>
-                        <a class="@Active("Admin", "Vouchers")" asp-controller="Admin" asp-action="Vouchers">Voucher settings</a>
-                        <a class="@Active("Admin", "Support")" asp-controller="Admin" asp-action="Support">Support requests</a>
+                        <a class="@Active("Admin", "Hubs")" asp-controller="Admin" asp-action="Hubs">@L["NavAdminHubManagement"]</a>
+                        <a class="@Active("Admin", "Vouchers")" asp-controller="Admin" asp-action="Vouchers">@L["NavAdminVoucherSettings"]</a>
+                        <a class="@Active("Admin", "Support")" asp-controller="Admin" asp-action="Support">@L["NavAdminSupportRequests"]</a>
                     </aside>
                     <div>@RenderBody()</div>
                 </div>

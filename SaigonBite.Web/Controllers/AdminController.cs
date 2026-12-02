@@ -96,7 +96,7 @@ public sealed partial class AdminController : Controller
             return RedirectToAction(nameof(Accounts), new { search = returnSearch });
         }
 
-        TempData["Notice"] = "Account settings saved.";
+        TempData["Notice"] = "AdminAccountSettingsSaved";
         return RedirectToAction(nameof(Accounts), new { search = returnSearch });
     }
 

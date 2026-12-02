@@ -9,15 +9,15 @@
 
 <div class="sb-page-head">
     <div>
-        <h1>Account settings</h1>
-        <p class="text-muted mb-0 small">Staff logins for kitchen, shippers, and admins.</p>
+        <h1>@L["AdminAccountsTitle"]</h1>
+        <p class="text-muted mb-0 small">@L["AdminAccountsIntro"]</p>
         <p class="mt-1">@Model.Count @L["AccountsCount"]</p>
     </div>
 </div>
 
 @if (ViewData["Notice"] is string notice && !string.IsNullOrEmpty(notice))
 {
-    <div class="alert alert-info" role="status">@notice</div>
+    <div class="alert alert-info" role="status">@L[notice]</div>
 }
 
 <form asp-action="Accounts" method="get" class="row g-2 mb-3">

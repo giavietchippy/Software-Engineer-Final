@@ -448,4 +448,103 @@
   <data name="PwaFindTunnelNote" xml:space="preserve"><value>If you restarted the PC tunnel, open the new https link and install again — old icons may point to a dead address.</value></data>
   <data name="PwaInAppTitle" xml:space="preserve"><value>You opened SaigonBite from the installed app</value></data>
   <data name="PwaInAppBody" xml:space="preserve"><value>Keep the PC tunnel window open while you order.</value></data>
+  <data name="NavAdminAccountsSettings" xml:space="preserve"><value>Account settings</value></data>
+  <data name="NavAdminHubManagement" xml:space="preserve"><value>Hubs</value></data>
+  <data name="NavAdminVoucherSettings" xml:space="preserve"><value>Voucher settings</value></data>
+  <data name="NavAdminSupportRequests" xml:space="preserve"><value>Support requests</value></data>
+  <data name="AdminAccountsTitle" xml:space="preserve"><value>Account settings</value></data>
+  <data name="AdminAccountsIntro" xml:space="preserve"><value>Staff logins for kitchen, shippers, and admins.</value></data>
+  <data name="AdminHubManagementTitle" xml:space="preserve"><value>Hub management</value></data>
+  <data name="AdminRegisterHub" xml:space="preserve"><value>Register hub</value></data>
+  <data name="AdminAutoAccept" xml:space="preserve"><value>Auto-accept</value></data>
+  <data name="BtnCreate" xml:space="preserve"><value>Create</value></data>
+  <data name="BtnSave" xml:space="preserve"><value>Save</value></data>
+  <data name="BtnUpdate" xml:space="preserve"><value>Update</value></data>
+  <data name="BtnReply" xml:space="preserve"><value>Reply</value></data>
+  <data name="AdminHubSettingsTitle" xml:space="preserve"><value>Hub settings</value></data>
+  <data name="AdminHubSettingsHint" xml:space="preserve"><value>Districts, capacity, auto-accept, descriptions.</value></data>
+  <data name="AdminVoucherSettingsTitle" xml:space="preserve"><value>Voucher settings</value></data>
+  <data name="AdminVoucherSettingsSubtitle" xml:space="preserve"><value>Create vouchers and edit availability, dates, and values.</value></data>
+  <data name="AdminVoucherSettingsHint" xml:space="preserve"><value>Edit active vouchers, validity dates, and amounts.</value></data>
+  <data name="AdminSupportTitle" xml:space="preserve"><value>Support requests</value></data>
+  <data name="AdminSupportIntro" xml:space="preserve"><value>Messages from customers, kitchen, and shippers.</value></data>
+  <data name="AdminSupportEmpty" xml:space="preserve"><value>No open requests yet.</value></data>
+  <data name="AdminSupportReplyClose" xml:space="preserve"><value>Send reply &amp; close</value></data>
+  <data name="AdminNewVoucher" xml:space="preserve"><value>New voucher</value></data>
+  <data name="VoucherTypePercent" xml:space="preserve"><value>Percent</value></data>
+  <data name="VoucherTypeFixed" xml:space="preserve"><value>Fixed</value></data>
+  <data name="VoucherActive" xml:space="preserve"><value>Active</value></data>
+  <data name="VoucherCodeLabel" xml:space="preserve"><value>Code</value></data>
+  <data name="VoucherTypeLabel" xml:space="preserve"><value>Type</value></data>
+  <data name="VoucherValueLabel" xml:space="preserve"><value>Value</value></data>
+  <data name="VoucherMinSubtotal" xml:space="preserve"><value>Min subtotal</value></data>
+  <data name="VoucherValidFrom" xml:space="preserve"><value>Valid from</value></data>
+  <data name="VoucherValidTo" xml:space="preserve"><value>Valid to</value></data>
+  <data name="VoucherMaxDiscount" xml:space="preserve"><value>Max discount</value></data>
+  <data name="VoucherDeactivate" xml:space="preserve"><value>Deactivate</value></data>
+  <data name="AdminAccountSettingsSaved" xml:space="preserve"><value>Account settings saved.</value></data>
+  <data name="KitchenProductsInventory" xml:space="preserve"><value>Products &amp; stock</value></data>
+  <data name="KitchenAutoAcceptLabel" xml:space="preserve"><value>Auto-accept</value></data>
+  <data name="KitchenCustomerSuggested" xml:space="preserve"><value>Customer suggested:</value></data>
+  <data name="KitchenAssignShipper" xml:space="preserve"><value>Assign shipper</value></data>
+  <data name="KitchenInventoryTitle" xml:space="preserve"><value>Product management</value></data>
+  <data name="ColStock" xml:space="preserve"><value>Stock</value></data>
+  <data name="ColAvailability" xml:space="preserve"><value>Availability</value></data>
+  <data name="KitchenSuggestVoucher" xml:space="preserve"><value>Suggest a voucher</value></data>
+  <data name="LabelVoucher" xml:space="preserve"><value>Voucher</value></data>
+  <data name="KitchenVoucherHintForCustomers" xml:space="preserve"><value>Hint for customers</value></data>
+  <data name="HubsNearYou" xml:space="preserve"><value>Near you</value></data>
+  <data name="CheckoutShipperPreference" xml:space="preserve"><value>Shipper preference</value></data>
+  <data name="CheckoutSuggestShipperOptional" xml:space="preserve"><value>Suggest a shipper (optional)</value></data>
+  <data name="CheckoutShipperTipOptional" xml:space="preserve"><value>Tip for shipper (₫, after delivery)</value></data>
+  <data name="TrackShipperTip" xml:space="preserve"><value>Shipper tip</value></data>
+  <data name="TrackTipYourShipper" xml:space="preserve"><value>Tip your shipper</value></data>
+  <data name="TrackTipHint" xml:space="preserve"><value>Add or update a thank-you tip after delivery (₫).</value></data>
+  <data name="TrackTipAmount" xml:space="preserve"><value>Amount (₫)</value></data>
+  <data name="TrackSaveTip" xml:space="preserve"><value>Save tip</value></data>
+  <data name="TrackRateYourShipper" xml:space="preserve"><value>Rate your shipper</value></data>
+  <data name="TrackTipRecorded" xml:space="preserve"><value>Tip recorded:</value></data>
+  <data name="TrackRating" xml:space="preserve"><value>Rating</value></data>
+  <data name="TrackComment" xml:space="preserve"><value>Comment</value></data>
+  <data name="TrackSubmitShipperReview" xml:space="preserve"><value>Submit shipper review</value></data>
+  <data name="TrackRateKitchen" xml:space="preserve"><value>Rate this kitchen</value></data>
+  <data name="TrackSubmitReview" xml:space="preserve"><value>Submit review</value></data>
+  <data name="ReviewRateKitchen" xml:space="preserve"><value>Rate this kitchen</value></data>
+  <data name="ReviewYourOrderAtKitchen" xml:space="preserve"><value>Your order at this kitchen</value></data>
+  <data name="ReviewOnlyDelivered" xml:space="preserve"><value>Only delivered orders can be reviewed.</value></data>
+  <data name="ChatAttachFile" xml:space="preserve"><value>Attach file</value></data>
+  <data name="ProfileDisplayName" xml:space="preserve"><value>Display name</value></data>
+  <data name="ProfileAvatarPhoto" xml:space="preserve"><value>Avatar photo</value></data>
+  <data name="ProfileHomeDistrict" xml:space="preserve"><value>Home district</value></data>
+  <data name="ProfileAvailability" xml:space="preserve"><value>Availability</value></data>
+  <data name="ShipperYourAvailability" xml:space="preserve"><value>Your availability:</value></data>
+  <data name="ShipperAvailabilityUpdated" xml:space="preserve"><value>Availability updated.</value></data>
+  <data name="PeopleNearbyTag" xml:space="preserve"><value>nearby</value></data>
+  <data name="ChooseVoucher" xml:space="preserve"><value>— Choose voucher —</value></data>
+  <data name="VoucherHintPlaceholder" xml:space="preserve"><value>Hint text for customers</value></data>
+  <data name="VoucherHintSaved" xml:space="preserve"><value>Voucher hint saved.</value></data>
+  <data name="BtnAdd" xml:space="preserve"><value>Add</value></data>
+  <data name="HubFavoriteBadge" xml:space="preserve"><value>★ Favorite</value></data>
+  <data name="HubFavorite" xml:space="preserve"><value>Favorite hub</value></data>
+  <data name="HubUnfavorite" xml:space="preserve"><value>Unfavorite</value></data>
+  <data name="CheckoutLetHubDecideShipper" xml:space="preserve"><value>— Let the hub decide —</value></data>
+  <data name="MenuVoucherHintsTitle" xml:space="preserve"><value>Vouchers at this hub:</value></data>
+  <data name="ChatSend" xml:space="preserve"><value>Send</value></data>
+  <data name="ChatUploadFile" xml:space="preserve"><value>Upload file</value></data>
+  <data name="ShipperAvailAvailable" xml:space="preserve"><value>Available</value></data>
+  <data name="ShipperAvailDelivering" xml:space="preserve"><value>Delivering</value></data>
+  <data name="ShipperAvailOffline" xml:space="preserve"><value>Offline</value></data>
+  <data name="MenuMarkUnavailable" xml:space="preserve"><value>Mark unavailable</value></data>
+  <data name="MenuMarkAvailable" xml:space="preserve"><value>Mark available</value></data>
+  <data name="ProfileAvatarFormatsHint" xml:space="preserve"><value>JPEG, PNG, WebP, or GIF up to 512 KB. Preview updates instantly.</value></data>
+  <data name="FileChooseFile" xml:space="preserve"><value>Choose file</value></data>
+  <data name="FileNoFileChosen" xml:space="preserve"><value>No file chosen</value></data>
+  <data name="MenuPreviouslyOrdered" xml:space="preserve"><value>Previously ordered:</value></data>
+  <data name="ReviewPlaceOrderFirst" xml:space="preserve"><value>Place an order from this kitchen first, then rate it here after delivery.</value></data>
+  <data name="ReviewOrderTagReviewed" xml:space="preserve"><value> · reviewed</value></data>
+  <data name="ReviewOrderTagReady" xml:space="preserve"><value> · ready to rate</value></data>
+  <data name="ReviewCommentPlaceholder" xml:space="preserve"><value>What did you like?</value></data>
+  <data name="ReviewSaved" xml:space="preserve"><value>Thank you for rating this kitchen.</value></data>
+  <data name="ShipperReviewSaved" xml:space="preserve"><value>Thank you for rating your shipper.</value></data>
+  <data name="ShipperTipSaved" xml:space="preserve"><value>Shipper tip saved.</value></data>
 </root>

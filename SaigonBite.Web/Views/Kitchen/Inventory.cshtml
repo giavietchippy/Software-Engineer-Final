@@ -1,6 +1,6 @@
 @model IReadOnlyList<StockRowDto>
 @{
-    ViewData["Title"] = "Products & stock";
+    ViewData["Title"] = L["KitchenProductsInventory"];
     var menu = ViewBag.Menu as IReadOnlyList<MenuAdminRowDto>;
     var vouchers = ViewBag.Vouchers as IReadOnlyList<VoucherAdminDto> ?? Array.Empty<VoucherAdminDto>();
     var brands = ViewBag.Brands as IReadOnlyList<HubBrandOptionDto> ?? Array.Empty<HubBrandOptionDto>();
@@ -9,7 +9,7 @@
 @{
     var hubProfile = ViewBag.HubProfile as HubKitchenProfileDto;
 }
-<div class="sb-page-head"><h1>Product management</h1></div>
+<div class="sb-page-head"><h1>@L["KitchenInventoryTitle"]</h1></div>
 <partial name="_StaffToast" />
 @if (hubProfile is not null)
 {
@@ -22,7 +22,14 @@
                 <p class="small text-muted mb-2">@L["HubPhotoCustomerHint"]</p>
                 <form asp-action="UploadHubImage" method="post" enctype="multipart/form-data" class="row g-2 align-items-end">
                     <div class="col-12 col-md-8">
-                        <input class="form-control form-control-sm" name="image" type="file" accept="image/jpeg,image/png,image/webp,image/gif" required />
+                        @{
+                            ViewData["SbFileId"] = "kitchen-hub-image";
+                            ViewData["SbFileName"] = "image";
+                            ViewData["SbFileAccept"] = "image/jpeg,image/png,image/webp,image/gif";
+                            ViewData["SbFileRequired"] = true;
+                            ViewData["SbFileBtnClass"] = "btn btn-outline-primary btn-sm";
+                        }
+                        <partial name="_SbFilePick" />
                     </div>
                     <div class="col-12 col-md-4">
                         <button type="submit" class="btn btn-outline-primary btn-sm w-100">@L["HubUploadPhoto"]</button>
@@ -67,8 +74,14 @@
                 <input class="form-control" id="initialQuantity" name="initialQuantity" type="number" min="0" max="9999" value="20" required />
             </div>
             <div class="col-12 col-md-4">
-                <label class="form-label" for="image">@L["KitchenProductPhoto"]</label>
-                <input class="form-control" id="image" name="image" type="file" accept="image/jpeg,image/png,image/webp,image/gif" />
+                <label class="form-label" for="kitchen-product-image">@L["KitchenProductPhoto"]</label>
+                @{
+                    ViewData["SbFileId"] = "kitchen-product-image";
+                    ViewData["SbFileName"] = "image";
+                    ViewData["SbFileAccept"] = "image/jpeg,image/png,image/webp,image/gif";
+                    ViewData["SbFileBtnClass"] = "btn btn-outline-secondary btn-sm";
+                }
+                <partial name="_SbFilePick" />
             </div>
             <div class="col-12 col-md-2 d-flex align-items-end">
                 <button type="submit" class="btn btn-primary w-100">@L["KitchenAddProduct"]</button>
@@ -77,7 +90,7 @@
     </div>
 </div>
 <div class="card mb-3">
-    <div class="card-header">Stock</div>
+    <div class="card-header">@L["ColStock"]</div>
     <div class="card-body">
         @foreach (var row in Model)
         {
@@ -88,7 +101,7 @@
                 <div class="col-5">@row.Name @(row.IsAvailable ? "" : "(unavailable)")</div>
                 <input type="hidden" name="menuItemId" value="@row.MenuItemId" />
                 <div class="col-3"><input class="form-control form-control-sm" type="number" name="quantity" value="@row.Quantity" min="0" /></div>
-                <div class="col-3"><button type="submit" class="btn btn-sm btn-primary">Update</button></div>
+                <div class="col-3"><button type="submit" class="btn btn-sm btn-primary">@L["BtnUpdate"]</button></div>
             </form>
         }
     </div>
@@ -96,7 +109,7 @@
 @if (menu is not null)
 {
     <div class="card mb-3">
-        <div class="card-header">Availability</div>
+        <div class="card-header">@L["ColAvailability"]</div>
         <ul class="list-group list-group-flush">
             @foreach (var item in menu)
             {
@@ -108,7 +121,7 @@
                     <form asp-action="ToggleItem" method="post">
                         <input type="hidden" name="menuItemId" value="@item.Id" />
                         <input type="hidden" name="available" value="@(!item.IsAvailable ? "true" : "false")" />
-                        <button type="submit" class="btn btn-sm btn-outline-secondary">@(item.IsAvailable ? "Mark unavailable" : "Mark available")</button>
+                        <button type="submit" class="btn btn-sm btn-outline-secondary">@(item.IsAvailable ? L["MenuMarkUnavailable"] : L["MenuMarkAvailable"])</button>
                     </form>
                 </li>
             }
@@ -116,12 +129,12 @@
     </div>
 }
 <div class="card">
-    <div class="card-header">Suggest a voucher</div>
+    <div class="card-header">@L["KitchenSuggestVoucher"]</div>
     <form asp-action="AddVoucherHint" method="post" class="card-body row g-2">
         <div class="col-4">
-            <label class="form-label small" for="voucherId">Voucher</label>
+            <label class="form-label small" for="voucherId">@L["LabelVoucher"]</label>
             <select class="form-select" name="voucherId" id="voucherId" required>
-                <option value="">— Choose voucher —</option>
+                <option value="">@L["ChooseVoucher"]</option>
                 @foreach (var v in vouchers)
                 {
                     <option value="@v.Id">#@v.Id · @v.Code (@v.Type @v.Value)</option>
@@ -129,9 +142,9 @@
             </select>
         </div>
         <div class="col-6">
-            <label class="form-label small" for="hint">Hint for customers</label>
-            <input class="form-control" name="hint" id="hint" placeholder="Hint text for customers" required />
+            <label class="form-label small" for="hint">@L["KitchenVoucherHintForCustomers"]</label>
+            <input class="form-control" name="hint" id="hint" placeholder="@L["VoucherHintPlaceholder"]" required />
         </div>
-        <div class="col-2 d-flex align-items-end"><button type="submit" class="btn btn-primary w-100">Add</button></div>
+        <div class="col-2 d-flex align-items-end"><button type="submit" class="btn btn-primary w-100">@L["BtnAdd"]</button></div>
     </form>
 </div>

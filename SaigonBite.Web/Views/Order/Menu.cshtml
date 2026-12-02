@@ -54,11 +54,11 @@
 
 @if (Model.VoucherHints.Any())
 {
-    <div class="alert alert-info">Vouchers at this hub: @string.Join(" · ", Model.VoucherHints)</div>
+    <div class="alert alert-info">@L["MenuVoucherHintsTitle"] @string.Join(" · ", Model.VoucherHints)</div>
 }
 @if (Model.SuggestedItems.Any())
 {
-    <p class="small text-muted">Previously ordered: @string.Join(", ", Model.SuggestedItems.Select(i => i.Name))</p>
+    <p class="small text-muted">@L["MenuPreviouslyOrdered"] @string.Join(", ", Model.SuggestedItems.Select(i => CatalogLocalization.MenuItem(L, i.Id, i.Name)))</p>
 }
 @if (itemCount == 0)
 {

@@ -117,7 +117,7 @@
                         }
                         <div class="flex-grow-1">
                             <div class="fw-semibold">@name</div>
-                            <div class="small text-muted">@p.Role @(p.IsNearby ? "· nearby" : "")</div>
+                            <div class="small text-muted">@p.Role @(p.IsNearby ? $"· {L["PeopleNearbyTag"]}" : "")</div>
                         </div>
                         @{ ViewData["ButtonClass"] = "btn-outline-primary"; }
                         <partial name="_FriendActions" model="p" />

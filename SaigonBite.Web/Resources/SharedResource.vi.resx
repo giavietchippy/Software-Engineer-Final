@@ -414,7 +414,7 @@
   <data name="AdminOrdersEmpty" xml:space="preserve"><value>Không có đơn nào khớp với bộ lọc.</value></data>
   <data name="AdminShipper" xml:space="preserve"><value>Người giao</value></data>
   <data name="AdminNoShipper" xml:space="preserve"><value>Chưa gán</value></data>
-  <data name="AdminPickShipper" xml:space="preserve"><value>Chọn người giao</value></data>
+  <data name="AdminPickShipper" xml:space="preserve"><value>Chọn shipper</value></data>
   <data name="AdminAssign" xml:space="preserve"><value>Gán</value></data>
   <data name="AdminReassign" xml:space="preserve"><value>Đổi người giao</value></data>
   <data name="AdminUnassign" xml:space="preserve"><value>Bỏ gán</value></data>
@@ -448,4 +448,103 @@
   <data name="PwaFindTunnelNote" xml:space="preserve"><value>Nếu bạn khởi động lại tunnel trên PC, mở link https mới và cài lại — icon cũ có thể trỏ địa chỉ đã hết hạn.</value></data>
   <data name="PwaInAppTitle" xml:space="preserve"><value>Bạn đang mở SaigonBite từ ứng dụng đã cài</value></data>
   <data name="PwaInAppBody" xml:space="preserve"><value>Giữ cửa sổ tunnel trên PC mở khi đặt món.</value></data>
+  <data name="NavAdminAccountsSettings" xml:space="preserve"><value>Cài đặt tài khoản</value></data>
+  <data name="NavAdminHubManagement" xml:space="preserve"><value>Điểm bếp</value></data>
+  <data name="NavAdminVoucherSettings" xml:space="preserve"><value>Cài đặt voucher</value></data>
+  <data name="NavAdminSupportRequests" xml:space="preserve"><value>Yêu cầu hỗ trợ</value></data>
+  <data name="AdminAccountsTitle" xml:space="preserve"><value>Cài đặt tài khoản</value></data>
+  <data name="AdminAccountsIntro" xml:space="preserve"><value>Tài khoản nhân viên bếp, shipper và quản trị.</value></data>
+  <data name="AdminHubManagementTitle" xml:space="preserve"><value>Quản lý điểm bếp</value></data>
+  <data name="AdminRegisterHub" xml:space="preserve"><value>Đăng ký điểm bếp</value></data>
+  <data name="AdminAutoAccept" xml:space="preserve"><value>Tự nhận đơn</value></data>
+  <data name="BtnCreate" xml:space="preserve"><value>Tạo</value></data>
+  <data name="BtnSave" xml:space="preserve"><value>Lưu</value></data>
+  <data name="BtnUpdate" xml:space="preserve"><value>Cập nhật</value></data>
+  <data name="BtnReply" xml:space="preserve"><value>Trả lời</value></data>
+  <data name="AdminHubSettingsTitle" xml:space="preserve"><value>Cài đặt điểm bếp</value></data>
+  <data name="AdminHubSettingsHint" xml:space="preserve"><value>Quận, sức chứa, tự nhận đơn, mô tả.</value></data>
+  <data name="AdminVoucherSettingsTitle" xml:space="preserve"><value>Cài đặt voucher</value></data>
+  <data name="AdminVoucherSettingsSubtitle" xml:space="preserve"><value>Tạo voucher và chỉnh trạng thái, ngày, giá trị.</value></data>
+  <data name="AdminVoucherSettingsHint" xml:space="preserve"><value>Chỉnh voucher đang dùng, ngày hiệu lực và số tiền.</value></data>
+  <data name="AdminSupportTitle" xml:space="preserve"><value>Yêu cầu hỗ trợ</value></data>
+  <data name="AdminSupportIntro" xml:space="preserve"><value>Tin nhắn từ khách, bếp và shipper.</value></data>
+  <data name="AdminSupportEmpty" xml:space="preserve"><value>Chưa có yêu cầu mở.</value></data>
+  <data name="AdminSupportReplyClose" xml:space="preserve"><value>Gửi trả lời và đóng</value></data>
+  <data name="AdminNewVoucher" xml:space="preserve"><value>Voucher mới</value></data>
+  <data name="VoucherTypePercent" xml:space="preserve"><value>Phần trăm</value></data>
+  <data name="VoucherTypeFixed" xml:space="preserve"><value>Cố định</value></data>
+  <data name="VoucherActive" xml:space="preserve"><value>Đang dùng</value></data>
+  <data name="VoucherCodeLabel" xml:space="preserve"><value>Mã</value></data>
+  <data name="VoucherTypeLabel" xml:space="preserve"><value>Loại</value></data>
+  <data name="VoucherValueLabel" xml:space="preserve"><value>Giá trị</value></data>
+  <data name="VoucherMinSubtotal" xml:space="preserve"><value>Tạm tính tối thiểu</value></data>
+  <data name="VoucherValidFrom" xml:space="preserve"><value>Có hiệu lực từ</value></data>
+  <data name="VoucherValidTo" xml:space="preserve"><value>Đến ngày</value></data>
+  <data name="VoucherMaxDiscount" xml:space="preserve"><value>Giảm tối đa</value></data>
+  <data name="VoucherDeactivate" xml:space="preserve"><value>Ngừng dùng</value></data>
+  <data name="AdminAccountSettingsSaved" xml:space="preserve"><value>Đã lưu cài đặt tài khoản.</value></data>
+  <data name="KitchenProductsInventory" xml:space="preserve"><value>Sản phẩm &amp; tồn kho</value></data>
+  <data name="KitchenAutoAcceptLabel" xml:space="preserve"><value>Tự nhận đơn</value></data>
+  <data name="KitchenCustomerSuggested" xml:space="preserve"><value>Khách gợi ý:</value></data>
+  <data name="KitchenAssignShipper" xml:space="preserve"><value>Gán shipper</value></data>
+  <data name="KitchenInventoryTitle" xml:space="preserve"><value>Quản lý sản phẩm</value></data>
+  <data name="ColStock" xml:space="preserve"><value>Tồn kho</value></data>
+  <data name="ColAvailability" xml:space="preserve"><value>Còn bán</value></data>
+  <data name="KitchenSuggestVoucher" xml:space="preserve"><value>Gợi ý voucher</value></data>
+  <data name="LabelVoucher" xml:space="preserve"><value>Voucher</value></data>
+  <data name="KitchenVoucherHintForCustomers" xml:space="preserve"><value>Gợi ý cho khách</value></data>
+  <data name="HubsNearYou" xml:space="preserve"><value>Gần bạn</value></data>
+  <data name="CheckoutShipperPreference" xml:space="preserve"><value>Ưu tiên shipper</value></data>
+  <data name="CheckoutSuggestShipperOptional" xml:space="preserve"><value>Gợi ý shipper (tùy chọn)</value></data>
+  <data name="CheckoutShipperTipOptional" xml:space="preserve"><value>Tip shipper (₫, sau giao)</value></data>
+  <data name="TrackShipperTip" xml:space="preserve"><value>Tip shipper</value></data>
+  <data name="TrackTipYourShipper" xml:space="preserve"><value>Tip cho shipper</value></data>
+  <data name="TrackTipHint" xml:space="preserve"><value>Thêm hoặc cập nhật tip sau khi giao (₫).</value></data>
+  <data name="TrackTipAmount" xml:space="preserve"><value>Số tiền (₫)</value></data>
+  <data name="TrackSaveTip" xml:space="preserve"><value>Lưu tip</value></data>
+  <data name="TrackRateYourShipper" xml:space="preserve"><value>Đánh giá shipper</value></data>
+  <data name="TrackTipRecorded" xml:space="preserve"><value>Đã ghi tip:</value></data>
+  <data name="TrackRating" xml:space="preserve"><value>Điểm</value></data>
+  <data name="TrackComment" xml:space="preserve"><value>Bình luận</value></data>
+  <data name="TrackSubmitShipperReview" xml:space="preserve"><value>Gửi đánh giá shipper</value></data>
+  <data name="TrackRateKitchen" xml:space="preserve"><value>Đánh giá bếp này</value></data>
+  <data name="TrackSubmitReview" xml:space="preserve"><value>Gửi đánh giá</value></data>
+  <data name="ReviewRateKitchen" xml:space="preserve"><value>Đánh giá bếp này</value></data>
+  <data name="ReviewYourOrderAtKitchen" xml:space="preserve"><value>Đơn của bạn tại bếp này</value></data>
+  <data name="ReviewOnlyDelivered" xml:space="preserve"><value>Chỉ đơn đã giao mới được đánh giá.</value></data>
+  <data name="ChatAttachFile" xml:space="preserve"><value>Đính kèm file</value></data>
+  <data name="ProfileDisplayName" xml:space="preserve"><value>Tên hiển thị</value></data>
+  <data name="ProfileAvatarPhoto" xml:space="preserve"><value>Ảnh đại diện</value></data>
+  <data name="ProfileHomeDistrict" xml:space="preserve"><value>Quận nhà</value></data>
+  <data name="ProfileAvailability" xml:space="preserve"><value>Trạng thái</value></data>
+  <data name="ShipperYourAvailability" xml:space="preserve"><value>Trạng thái của bạn:</value></data>
+  <data name="ShipperAvailabilityUpdated" xml:space="preserve"><value>Đã cập nhật trạng thái.</value></data>
+  <data name="PeopleNearbyTag" xml:space="preserve"><value>gần bạn</value></data>
+  <data name="ChooseVoucher" xml:space="preserve"><value>— Chọn voucher —</value></data>
+  <data name="VoucherHintPlaceholder" xml:space="preserve"><value>Nội dung gợi ý cho khách</value></data>
+  <data name="VoucherHintSaved" xml:space="preserve"><value>Đã lưu gợi ý voucher.</value></data>
+  <data name="BtnAdd" xml:space="preserve"><value>Thêm</value></data>
+  <data name="HubFavoriteBadge" xml:space="preserve"><value>★ Yêu thích</value></data>
+  <data name="HubFavorite" xml:space="preserve"><value>Đánh dấu bếp yêu thích</value></data>
+  <data name="HubUnfavorite" xml:space="preserve"><value>Bỏ yêu thích</value></data>
+  <data name="CheckoutLetHubDecideShipper" xml:space="preserve"><value>— Để bếp chọn shipper —</value></data>
+  <data name="MenuVoucherHintsTitle" xml:space="preserve"><value>Voucher tại bếp này:</value></data>
+  <data name="ChatSend" xml:space="preserve"><value>Gửi</value></data>
+  <data name="ChatUploadFile" xml:space="preserve"><value>Tải file lên</value></data>
+  <data name="ShipperAvailAvailable" xml:space="preserve"><value>Sẵn sàng</value></data>
+  <data name="ShipperAvailDelivering" xml:space="preserve"><value>Đang giao</value></data>
+  <data name="ShipperAvailOffline" xml:space="preserve"><value>Ngoại tuyến</value></data>
+  <data name="MenuMarkUnavailable" xml:space="preserve"><value>Đánh dấu hết hàng</value></data>
+  <data name="MenuMarkAvailable" xml:space="preserve"><value>Đánh dấu còn bán</value></data>
+  <data name="ProfileAvatarFormatsHint" xml:space="preserve"><value>JPEG, PNG, WebP hoặc GIF tối đa 512 KB. Xem trước cập nhật ngay.</value></data>
+  <data name="FileChooseFile" xml:space="preserve"><value>Chọn tệp</value></data>
+  <data name="FileNoFileChosen" xml:space="preserve"><value>Chưa chọn tệp</value></data>
+  <data name="MenuPreviouslyOrdered" xml:space="preserve"><value>Đã từng đặt:</value></data>
+  <data name="ReviewPlaceOrderFirst" xml:space="preserve"><value>Hãy đặt món tại bếp này trước, sau khi giao hàng bạn có thể đánh giá tại đây.</value></data>
+  <data name="ReviewOrderTagReviewed" xml:space="preserve"><value> · đã đánh giá</value></data>
+  <data name="ReviewOrderTagReady" xml:space="preserve"><value> · có thể chấm</value></data>
+  <data name="ReviewCommentPlaceholder" xml:space="preserve"><value>Bạn thích điều gì?</value></data>
+  <data name="ReviewSaved" xml:space="preserve"><value>Cảm ơn bạn đã đánh giá bếp.</value></data>
+  <data name="ShipperReviewSaved" xml:space="preserve"><value>Cảm ơn bạn đã đánh giá shipper.</value></data>
+  <data name="ShipperTipSaved" xml:space="preserve"><value>Đã lưu tip cho shipper.</value></data>
 </root>

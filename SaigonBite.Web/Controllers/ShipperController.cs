@@ -49,7 +49,7 @@ public sealed class ShipperController : Controller
         if (user is null || user.Role != Role.Shipper) return Forbid();
         user.ShipperAvailability = availability;
         await _db.SaveChangesAsync();
-        TempData["Toast"] = "Availability updated.";
+        TempData["Toast"] = "ShipperAvailabilityUpdated";
         TempData["ToastType"] = "success";
         return RedirectToAction(nameof(Deliveries));
     }

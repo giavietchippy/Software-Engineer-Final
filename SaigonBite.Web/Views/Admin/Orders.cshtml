@@ -108,7 +108,7 @@
                                                     <option value="">@L["AdminPickShipper"]</option>
                                                     @foreach (var shipper in Model.Shippers.Where(s => s.Id != order.ShipperId))
                                                     {
-                                                        <option value="@shipper.Id">@shipper.Identifier (@shipper.OutForDelivery/@limit, @shipper.Availability)</option>
+                                                        <option value="@shipper.Id">@shipper.Identifier (@shipper.OutForDelivery/@limit, @CatalogLocalization.ShipperAvailability(L, shipper.Availability))</option>
                                                     }
                                                 </select>
                                                 <button type="submit" class="btn btn-sm btn-primary">@(canAssign ? L["AdminAssign"] : L["AdminReassign"])</button>
@@ -119,7 +119,7 @@
                                                     <input type="hidden" name="orderId" value="@order.Id" />
                                                     <input type="hidden" name="random" value="true" />
                                                     <input type="hidden" name="returnUrl" value="@returnUrl" />
-                                                    <button type="submit" class="btn btn-sm btn-outline-primary w-100">Auto-pick shipper</button>
+                                                    <button type="submit" class="btn btn-sm btn-outline-primary w-100">@L["KitchenAutoPickShipper"]</button>
                                                 </form>
                                             }
                                         }

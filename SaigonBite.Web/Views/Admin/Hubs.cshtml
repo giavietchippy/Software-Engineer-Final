@@ -1,12 +1,12 @@
 @model IReadOnlyList<HubAdminDto>
 @{
-    ViewData["Title"] = "Hubs";
+    ViewData["Title"] = L["NavAdminHubManagement"];
     var districts = ViewBag.Districts as IReadOnlyList<DistrictOption> ?? Array.Empty<DistrictOption>();
 }
-<div class="sb-page-head"><h1>Hub management</h1></div>
+<div class="sb-page-head"><h1>@L["AdminHubManagementTitle"]</h1></div>
 <partial name="_StaffToast" />
 <div class="card mb-4">
-    <div class="card-header">Register hub</div>
+    <div class="card-header">@L["AdminRegisterHub"]</div>
     <div class="card-body">
         <form asp-action="CreateHub" method="post" class="row g-2">
             <div class="col-md-4"><input class="form-control" name="Name" placeholder="Name" required /></div>
@@ -20,10 +20,10 @@
                     }
                 </select>
             </div>
-            <div class="col-md-3 form-check pt-2"><input class="form-check-input" type="checkbox" name="AutoAcceptOrders" value="true" /><label class="form-check-label">Auto-accept</label></div>
+            <div class="col-md-3 form-check pt-2"><input class="form-check-input" type="checkbox" name="AutoAcceptOrders" value="true" /><label class="form-check-label">@L["AdminAutoAccept"]</label></div>
             <div class="col-12"><input class="form-control" name="Tagline" placeholder="Tagline" /></div>
             <div class="col-12"><textarea class="form-control" name="Description" rows="2" placeholder="Description"></textarea></div>
-            <div class="col-12"><button type="submit" class="btn btn-primary">Create</button></div>
+            <div class="col-12"><button type="submit" class="btn btn-primary">@L["BtnCreate"]</button></div>
         </form>
     </div>
 </div>
@@ -37,7 +37,14 @@
                     <input type="hidden" name="id" value="@hub.Id" />
                     <div class="col-12 col-md-8">
                         <label class="form-label small mb-0">@L["HubKitchenPhoto"]</label>
-                        <input class="form-control form-control-sm" name="image" type="file" accept="image/jpeg,image/png,image/webp,image/gif" required />
+                        @{
+                            ViewData["SbFileId"] = $"admin-hub-image-{hub.Id}";
+                            ViewData["SbFileName"] = "image";
+                            ViewData["SbFileAccept"] = "image/jpeg,image/png,image/webp,image/gif";
+                            ViewData["SbFileRequired"] = true;
+                            ViewData["SbFileBtnClass"] = "btn btn-outline-primary btn-sm";
+                        }
+                        <partial name="_SbFilePick" />
                     </div>
                     <div class="col-12 col-md-4">
                         <button type="submit" class="btn btn-outline-primary btn-sm w-100">@L["HubUploadPhoto"]</button>
@@ -57,10 +64,10 @@
                         }
                     </select>
                 </div>
-                <div class="col-md-3 form-check pt-2"><input class="form-check-input" type="checkbox" name="AutoAcceptOrders" value="true" @(hub.AutoAcceptOrders ? "checked" : null) /><label class="form-check-label">Auto-accept</label></div>
+                <div class="col-md-3 form-check pt-2"><input class="form-check-input" type="checkbox" name="AutoAcceptOrders" value="true" @(hub.AutoAcceptOrders ? "checked" : null) /><label class="form-check-label">@L["AdminAutoAccept"]</label></div>
                 <div class="col-12"><input class="form-control" name="Tagline" value="@hub.Tagline" /></div>
                 <div class="col-12"><textarea class="form-control" name="Description" rows="2">@hub.Description</textarea></div>
-                <div class="col-12"><button type="submit" class="btn btn-primary btn-sm">Save</button></div>
+                <div class="col-12"><button type="submit" class="btn btn-primary btn-sm">@L["BtnSave"]</button></div>
             </form>
         </div>
     </div>

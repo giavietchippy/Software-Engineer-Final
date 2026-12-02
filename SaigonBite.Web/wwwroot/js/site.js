@@ -1064,8 +1064,25 @@
     });
   }
 
+  function initFilePick() {
+    document.querySelectorAll('.sb-file-pick-input').forEach(function (input) {
+      var wrap = input.closest('.sb-file-pick');
+      if (!wrap) return;
+      var nameEl = wrap.querySelector('.sb-file-pick-name');
+      if (!nameEl) return;
+      var empty = nameEl.getAttribute('data-empty') || '';
+      function sync() {
+        var f = input.files && input.files[0];
+        nameEl.textContent = f ? f.name : empty;
+      }
+      input.addEventListener('change', sync);
+      sync();
+    });
+  }
+
   function boot() {
     initFragmentScroll();
+    initFilePick();
 
     var header = document.querySelector('.sb-header');
     if (header) {

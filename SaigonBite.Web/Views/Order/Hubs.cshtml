@@ -41,11 +41,11 @@
                     <h2 class="sb-hub-name">@CatalogLocalization.Hub(L, hub.Id, hub.Name)</h2>
                     @if (hub.IsFavorite)
                     {
-                        <span class="sb-pill sb-pill-accent">★ Favorite</span>
+                        <span class="sb-pill sb-pill-accent">@L["HubFavoriteBadge"]</span>
                     }
                     @if (hub.IsNearby)
                     {
-                        <span class="sb-pill">Near you</span>
+                        <span class="sb-pill">@L["HubsNearYou"]</span>
                     }
                     <span class="sb-pill sb-pill-bad" data-hub-pill="busy" hidden="@(hub.IsBusy ? null : "hidden")">@L["HubBusy"]</span>
                     <span class="sb-pill sb-pill-ok" data-hub-pill="quiet" hidden="@(!hub.IsBusy && hub.IsQuiet ? null : "hidden")">@L["HubQuiet"]</span>
@@ -85,7 +85,7 @@
                 }
                 <form asp-action="ToggleFavorite" method="post" class="mb-2">
                     <input type="hidden" name="hubId" value="@hub.Id" />
-                    <button type="submit" class="btn btn-sm btn-outline-secondary">@(hub.IsFavorite ? "Unfavorite" : "Favorite hub")</button>
+                    <button type="submit" class="btn btn-sm btn-outline-secondary">@(hub.IsFavorite ? L["HubUnfavorite"] : L["HubFavorite"])</button>
                 </form>
                 <div class="sb-shop-foot">
                     <div class="small text-muted sb-hub-busynote" role="note" data-hub-busy-note hidden="@(hub.IsBusy ? null : "hidden")">@L["HubBusyMessage"]</div>

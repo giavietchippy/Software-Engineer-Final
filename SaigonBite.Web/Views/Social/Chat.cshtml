@@ -56,11 +56,17 @@
                 <input class="form-control" name="body" id="sb-chat-body" autocomplete="off" placeholder="Type a message…" />
             </div>
             <div class="col-8 col-md-3">
-                <label class="form-label small mb-1" for="sb-chat-file">Attach file</label>
-                <input type="file" class="form-control form-control-sm" name="attachment" id="sb-chat-file" accept="image/*,.pdf" />
+                <label class="form-label small mb-1" for="sb-chat-file">@L["ChatUploadFile"]</label>
+                @{
+                    ViewData["SbFileId"] = "sb-chat-file";
+                    ViewData["SbFileName"] = "attachment";
+                    ViewData["SbFileAccept"] = "image/*,.pdf";
+                    ViewData["SbFileBtnClass"] = "btn btn-outline-primary btn-sm";
+                }
+                <partial name="_SbFilePick" />
             </div>
             <div class="col-4 col-md-2">
-                <button type="submit" class="btn btn-primary w-100">Send</button>
+                <button type="submit" class="btn btn-primary w-100">@L["ChatSend"]</button>
             </div>
         </div>
     </form>

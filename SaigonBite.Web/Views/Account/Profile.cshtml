@@ -28,17 +28,23 @@
             }
             <form asp-action="Profile" method="post" enctype="multipart/form-data">
                 <div class="mb-3">
-                    <label class="form-label" for="DisplayName">Display name</label>
+                    <label class="form-label" for="DisplayName">@L["ProfileDisplayName"]</label>
                     <input class="form-control" id="DisplayName" name="DisplayName" value="@Model.DisplayName" required maxlength="80" />
                 </div>
                 <div class="mb-3">
-                    <label class="form-label" for="avatarFile">Avatar photo</label>
-                    <input class="form-control" type="file" id="avatarFile" name="avatarFile" accept="image/jpeg,image/png,image/webp,image/gif" />
+                    <label class="form-label" for="avatarFile">@L["ProfileAvatarPhoto"]</label>
+                    @{
+                        ViewData["SbFileId"] = "avatarFile";
+                        ViewData["SbFileName"] = "avatarFile";
+                        ViewData["SbFileAccept"] = "image/jpeg,image/png,image/webp,image/gif";
+                        ViewData["SbFileBtnClass"] = "btn btn-outline-primary btn-sm";
+                    }
+                    <partial name="_SbFilePick" />
                     <input type="hidden" name="AvatarUrl" value="@Model.AvatarUrl" />
-                    <p class="small text-muted mb-0 mt-1">JPEG, PNG, WebP, or GIF up to 512 KB. Preview updates instantly.</p>
+                    <p class="small text-muted mb-0 mt-2">@L["ProfileAvatarFormatsHint"]</p>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label" for="HomeDistrict">Home district</label>
+                    <label class="form-label" for="HomeDistrict">@L["ProfileHomeDistrict"]</label>
                     <select class="form-select" name="HomeDistrict" id="HomeDistrict" required>
                         <option value="">— @L["District"] —</option>
                         @foreach (var d in districts)
@@ -48,7 +54,7 @@
                     </select>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label" for="AddressLine">Address</label>
+                    <label class="form-label" for="AddressLine">@L["Address"]</label>
                     <input class="form-control" id="AddressLine" name="AddressLine" value="@Model.AddressLine" />
                 </div>
                 <div class="mb-3">
@@ -58,11 +64,11 @@
                 @if (Model.Role == Role.Shipper)
                 {
                     <div class="mb-3">
-                        <label class="form-label" for="ShipperAvailability">Availability</label>
+                        <label class="form-label" for="ShipperAvailability">@L["ProfileAvailability"]</label>
                         <select class="form-select" name="ShipperAvailability" id="ShipperAvailability">
                             @foreach (SaigonBite.Web.Data.ShipperAvailability state in Enum.GetValues<SaigonBite.Web.Data.ShipperAvailability>())
                             {
-                                <option value="@state" selected="@(Model.ShipperAvailability == state ? "selected" : null)">@state</option>
+                                <option value="@state" selected="@(Model.ShipperAvailability == state ? "selected" : null)">@CatalogLocalization.ShipperAvailability(L, state)</option>
                             }
                         </select>
                     </div>

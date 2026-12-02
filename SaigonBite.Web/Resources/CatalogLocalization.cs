@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Localization;
+using SaigonBite.Web.Data;
 
 namespace SaigonBite.Web.Resources;
 
@@ -25,6 +26,9 @@ public static class CatalogLocalization
 
     public static string MenuItem(IStringLocalizer<SharedResource> localizer, int itemId, string fallback) =>
         Translate(localizer, $"SeedMenuItem_{itemId}", fallback);
+
+    public static string ShipperAvailability(IStringLocalizer<SharedResource> localizer, ShipperAvailability state) =>
+        Translate(localizer, $"ShipperAvail{state}", state.ToString());
 
     private static string Translate(IStringLocalizer<SharedResource> localizer, string key, string fallback)
     {
