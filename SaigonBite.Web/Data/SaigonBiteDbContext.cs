@@ -25,6 +25,14 @@ public class SaigonBiteDbContext : DbContext
     public DbSet<SystemSetting> SystemSettings => Set<SystemSetting>();
     public DbSet<PendingRegistration> PendingRegistrations => Set<PendingRegistration>();
     public DbSet<PendingOnlinePayment> PendingOnlinePayments => Set<PendingOnlinePayment>();
+    public DbSet<HubFavorite> HubFavorites => Set<HubFavorite>();
+    public DbSet<HubReview> HubReviews => Set<HubReview>();
+    public DbSet<ShipperReview> ShipperReviews => Set<ShipperReview>();
+    public DbSet<HubMenuStock> HubMenuStocks => Set<HubMenuStock>();
+    public DbSet<HubVoucherHint> HubVoucherHints => Set<HubVoucherHint>();
+    public DbSet<SupportRequest> SupportRequests => Set<SupportRequest>();
+    public DbSet<UserFriend> UserFriends => Set<UserFriend>();
+    public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -32,7 +40,11 @@ public class SaigonBiteDbContext : DbContext
         modelBuilder.Entity<User>().ToTable("Users");
         modelBuilder.Entity<LocalCustomerProfile>().ToTable("LocalCustomerProfiles");
         modelBuilder.Entity<TouristProfile>().ToTable("TouristProfiles");
-        modelBuilder.Entity<Hub>().ToTable("Hubs");
+        modelBuilder.Entity<Hub>(e =>
+        {
+            e.ToTable("Hubs");
+            e.Property(x => x.ImageUrl).HasMaxLength(256);
+        });
         modelBuilder.Entity<Brand>().ToTable("Brands");
         modelBuilder.Entity<HubBrand>().ToTable("HubBrands");
         modelBuilder.Entity<MenuItem>().ToTable("MenuItems");
@@ -45,6 +57,13 @@ public class SaigonBiteDbContext : DbContext
         modelBuilder.Entity<SystemSetting>().ToTable("SystemSettings");
         modelBuilder.Entity<PendingRegistration>().ToTable("PendingRegistrations");
         modelBuilder.Entity<PendingOnlinePayment>().ToTable("PendingOnlinePayments");
+        modelBuilder.Entity<HubFavorite>().ToTable("HubFavorites");
+        modelBuilder.Entity<HubReview>().ToTable("HubReviews");
+        modelBuilder.Entity<HubMenuStock>().ToTable("HubMenuStocks");
+        modelBuilder.Entity<HubVoucherHint>().ToTable("HubVoucherHints");
+        modelBuilder.Entity<SupportRequest>().ToTable("SupportRequests");
+        modelBuilder.Entity<UserFriend>().ToTable("UserFriends");
+        modelBuilder.Entity<ChatMessage>().ToTable("ChatMessages");
 
         // Global soft-delete filters. IsActive is NOT filtered: deactivated users stay in history (A-09),
         // and inactive vouchers must still be read to produce the A-11 note (BR9).
@@ -67,6 +86,7 @@ public class SaigonBiteDbContext : DbContext
         modelBuilder.Entity<User>(e =>
         {
             e.HasKey(x => x.Id);
+            e.Property(x => x.DeactivationReason).HasMaxLength(500);
             e.HasIndex(x => x.Identifier).IsUnique(); // A-09: unique across all users
             e.HasOne(x => x.Hub).WithMany().HasForeignKey(x => x.HubId)
                 .OnDelete(DeleteBehavior.Restrict); // keep order history
@@ -101,6 +121,7 @@ public class SaigonBiteDbContext : DbContext
         modelBuilder.Entity<MenuItem>(e =>
         {
             e.HasKey(x => x.Id);
+            e.Property(x => x.ImageUrl).HasMaxLength(256);
             e.HasOne(x => x.Brand).WithMany(x => x.MenuItems).HasForeignKey(x => x.BrandId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
@@ -121,6 +142,8 @@ public class SaigonBiteDbContext : DbContext
             e.HasOne(x => x.Voucher).WithMany().HasForeignKey(x => x.VoucherId)
                 .OnDelete(DeleteBehavior.SetNull);
             e.HasOne(x => x.AssignedShipper).WithMany().HasForeignKey(x => x.AssignedShipperId)
+                .OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.SuggestedShipper).WithMany().HasForeignKey(x => x.SuggestedShipperId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
@@ -176,6 +199,67 @@ public class SaigonBiteDbContext : DbContext
             e.HasIndex(x => x.TransactionRef).IsUnique();
         });
 
+        modelBuilder.Entity<HubFavorite>(e =>
+        {
+            e.HasKey(x => new { x.UserId, x.HubId });
+            e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.Hub).WithMany().HasForeignKey(x => x.HubId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<HubReview>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => x.OrderId).IsUnique();
+            e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Hub).WithMany().HasForeignKey(x => x.HubId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Order).WithOne().HasForeignKey<HubReview>(x => x.OrderId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<ShipperReview>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => x.OrderId).IsUnique();
+            e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Shipper).WithMany().HasForeignKey(x => x.ShipperId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Order).WithOne().HasForeignKey<ShipperReview>(x => x.OrderId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<HubMenuStock>(e =>
+        {
+            e.HasKey(x => new { x.HubId, x.MenuItemId });
+            e.HasOne(x => x.Hub).WithMany().HasForeignKey(x => x.HubId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.MenuItem).WithMany().HasForeignKey(x => x.MenuItemId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<HubVoucherHint>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.HasOne(x => x.Hub).WithMany().HasForeignKey(x => x.HubId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.Voucher).WithMany().HasForeignKey(x => x.VoucherId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<SupportRequest>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.ContactIdentifier).HasMaxLength(256);
+            e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<UserFriend>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.UserId, x.FriendUserId }).IsUnique();
+            e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.FriendUser).WithMany().HasForeignKey(x => x.FriendUserId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<ChatMessage>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.HasOne(x => x.FromUser).WithMany().HasForeignKey(x => x.FromUserId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.ToUser).WithMany().HasForeignKey(x => x.ToUserId).OnDelete(DeleteBehavior.Restrict);
+        });
+
         Seed(modelBuilder);
     }
 
@@ -183,9 +267,28 @@ public class SaigonBiteDbContext : DbContext
     private static void Seed(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Hub>().HasData(
-            new Hub { Id = 1, Name = "Hub District 1", Capacity = 10 },
-            new Hub { Id = 2, Name = "Hub Binh Thanh", Capacity = 10 },
-            new Hub { Id = 3, Name = "Hub Thu Duc", Capacity = 10 });
+            new Hub { Id = 1, Name = "Hub District 1", Capacity = 10, PrimaryDistrict = "District 1", Tagline = "Heart of the city", Description = "Central cloud kitchen for District 1." },
+            new Hub { Id = 2, Name = "Hub Binh Thanh", Capacity = 10, PrimaryDistrict = "Binh Thanh", Tagline = "Riverside flavors", Description = "Serving Binh Thanh and nearby districts." },
+            new Hub { Id = 3, Name = "Hub Thu Duc", Capacity = 10, PrimaryDistrict = "Thu Duc", Tagline = "Eastern hub", Description = "Fast delivery across Thu Duc." });
+
+        modelBuilder.Entity<HubVoucherHint>().HasData(
+            new HubVoucherHint { Id = 1, HubId = 1, VoucherId = 1, HintText = "Try P10 for 10% off noodles" },
+            new HubVoucherHint { Id = 2, HubId = 2, VoucherId = 2, HintText = "F60 saves 60,000 ₫ on rice bowls" });
+
+        modelBuilder.Entity<HubMenuStock>().HasData(
+            new HubMenuStock { HubId = 1, MenuItemId = 1, Quantity = 50 },
+            new HubMenuStock { HubId = 1, MenuItemId = 2, Quantity = 50 },
+            new HubMenuStock { HubId = 1, MenuItemId = 3, Quantity = 80 },
+            new HubMenuStock { HubId = 1, MenuItemId = 4, Quantity = 80 },
+            new HubMenuStock { HubId = 1, MenuItemId = 5, Quantity = 40 },
+            new HubMenuStock { HubId = 1, MenuItemId = 6, Quantity = 40 },
+            new HubMenuStock { HubId = 2, MenuItemId = 1, Quantity = 50 },
+            new HubMenuStock { HubId = 2, MenuItemId = 2, Quantity = 50 },
+            new HubMenuStock { HubId = 2, MenuItemId = 3, Quantity = 80 },
+            new HubMenuStock { HubId = 2, MenuItemId = 4, Quantity = 80 },
+            new HubMenuStock { HubId = 3, MenuItemId = 1, Quantity = 50 },
+            new HubMenuStock { HubId = 3, MenuItemId = 5, Quantity = 40 },
+            new HubMenuStock { HubId = 3, MenuItemId = 6, Quantity = 40 });
 
         modelBuilder.Entity<Brand>().HasData(
             new Brand { Id = 1, Name = "Pho Saigon" },

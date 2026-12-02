@@ -1,0 +1,44 @@
+@model IReadOnlyList<HubCustomerReview>
+@{
+    var preview = ViewData["Preview"] as bool? == true;
+    var hubId = ViewData["HubId"] as int?;
+}
+@if (Model.Count == 0)
+{
+    if (!preview)
+    {
+        <p class="text-muted small mb-0">@L["HubReviewsEmpty"]</p>
+    }
+}
+else
+{
+    <ul class="list-unstyled sb-hub-reviews mb-0@(preview ? " sb-hub-reviews--preview" : "")">
+        @foreach (var rev in Model)
+        {
+            <li class="sb-hub-review">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                    <span class="sb-review-stars" aria-label="@rev.Rating / 5">
+                        @for (var s = 1; s <= 5; s++)
+                        {
+                            <span class="@(s <= rev.Rating ? "is-on" : "")">★</span>
+                        }
+                    </span>
+                    <span class="fw-semibold">@rev.Rating.ToString("0")/5</span>
+                    <span class="small text-muted">@rev.AuthorName · @rev.CreatedAt.ToString("dd/MM/yyyy")</span>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(rev.Comment))
+                {
+                    <p class="small mb-0">@rev.Comment</p>
+                }
+                else
+                {
+                    <p class="small text-muted mb-0">@L["HubReviewNoComment"]</p>
+                }
+            </li>
+        }
+    </ul>
+    @if (preview && hubId is { } id)
+    {
+        <a class="small d-inline-block mt-2" asp-action="Menu" asp-route-hubId="@id" asp-fragment="hub-reviews">@L["HubSeeAllReviews"]</a>
+    }
+}

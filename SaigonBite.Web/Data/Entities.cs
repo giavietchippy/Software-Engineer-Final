@@ -14,6 +14,8 @@ public static class SeedCredential
 }
 
 // BR18: one Users table with Role + one profile table per customer type.
+public enum ShipperAvailability { Available = 0, Delivering = 1, Offline = 2 }
+
 public class User
 {
     public int Id { get; set; }
@@ -22,8 +24,17 @@ public class User
     public string PasswordHash { get; set; } = string.Empty; // PBKDF2 hash of a >= 8-char password (BR18)
     public bool IsActive { get; set; } = true; // false = cannot log in, but history stays (A-09)
     public bool IsDeleted { get; set; } // global soft-delete filter
+    /// <summary>Shown to the user after a correct password when IsActive is false (admin suspend).</summary>
+    public string? DeactivationReason { get; set; }
     public int? HubId { get; set; }
     public Hub? Hub { get; set; }
+
+    // Extended profile (all roles).
+    public string DisplayName { get; set; } = string.Empty;
+    public string AvatarUrl { get; set; } = string.Empty;
+    public string HomeDistrict { get; set; } = string.Empty;
+    public string AddressLine { get; set; } = string.Empty;
+    public ShipperAvailability ShipperAvailability { get; set; } = ShipperAvailability.Available;
 
     public LocalCustomerProfile? LocalProfile { get; set; }
     public TouristProfile? TouristProfile { get; set; }
@@ -53,6 +64,11 @@ public class Hub
     public string Name { get; set; } = string.Empty;
     public int Capacity { get; set; } // BR8 denominator
     public bool IsDeleted { get; set; }
+    public string Description { get; set; } = string.Empty;
+    public string Tagline { get; set; } = string.Empty;
+    public string PrimaryDistrict { get; set; } = string.Empty;
+    public bool AutoAcceptOrders { get; set; }
+    public string ImageUrl { get; set; } = string.Empty;
 
     public ICollection<HubBrand> HubBrands { get; set; } = new List<HubBrand>();
 }
@@ -83,6 +99,7 @@ public class MenuItem
     public string Name { get; set; } = string.Empty;
     public string Category { get; set; } = string.Empty; // R1: Noodles, Rice, Drinks, Dessert
     public decimal Price { get; set; } // VND
+    public string ImageUrl { get; set; } = string.Empty;
     public bool IsAvailable { get; set; } = true; // BR12
     public bool IsDeleted { get; set; }
 }
@@ -140,6 +157,9 @@ public class Order
     public bool CashConfirmed { get; set; } // BR14: COD cash must be confirmed before Delivered
     public int? AssignedShipperId { get; set; } // mirrors the active ShipperAssignment (A-01)
     public User? AssignedShipper { get; set; }
+    public int? SuggestedShipperId { get; set; }
+    public User? SuggestedShipper { get; set; }
+    public decimal ShipperTip { get; set; }
 
     public ICollection<OrderLine> Lines { get; set; } = new List<OrderLine>();
     public ICollection<OrderStatusHistory> StatusHistory { get; set; } = new List<OrderStatusHistory>();
@@ -225,6 +245,100 @@ public class PendingOnlinePayment
     public DateTime CreatedAt { get; set; }
     public DateTime ExpiresAt { get; set; }
     public bool Completed { get; set; }
+}
+
+public class HubFavorite
+{
+    public int UserId { get; set; }
+    public User User { get; set; } = null!;
+    public int HubId { get; set; }
+    public Hub Hub { get; set; } = null!;
+    public DateTime CreatedAt { get; set; }
+}
+
+public class HubReview
+{
+    public int Id { get; set; }
+    public int UserId { get; set; }
+    public User User { get; set; } = null!;
+    public int HubId { get; set; }
+    public Hub Hub { get; set; } = null!;
+    public int OrderId { get; set; }
+    public Order Order { get; set; } = null!;
+    public int Rating { get; set; }
+    public string Comment { get; set; } = string.Empty;
+    public DateTime CreatedAt { get; set; }
+}
+
+public class ShipperReview
+{
+    public int Id { get; set; }
+    public int UserId { get; set; }
+    public User User { get; set; } = null!;
+    public int ShipperId { get; set; }
+    public User Shipper { get; set; } = null!;
+    public int OrderId { get; set; }
+    public Order Order { get; set; } = null!;
+    public int Rating { get; set; }
+    public string Comment { get; set; } = string.Empty;
+    public DateTime CreatedAt { get; set; }
+}
+
+public class HubMenuStock
+{
+    public int HubId { get; set; }
+    public Hub Hub { get; set; } = null!;
+    public int MenuItemId { get; set; }
+    public MenuItem MenuItem { get; set; } = null!;
+    public int Quantity { get; set; }
+}
+
+public class HubVoucherHint
+{
+    public int Id { get; set; }
+    public int HubId { get; set; }
+    public Hub Hub { get; set; } = null!;
+    public int VoucherId { get; set; }
+    public Voucher Voucher { get; set; } = null!;
+    public string HintText { get; set; } = string.Empty;
+}
+
+public class SupportRequest
+{
+    public int Id { get; set; }
+    public int? UserId { get; set; }
+    public User? User { get; set; }
+    /// <summary>When <see cref="UserId"/> is null (guest staff-account request).</summary>
+    public string ContactIdentifier { get; set; } = string.Empty;
+    public string Subject { get; set; } = string.Empty;
+    public string Body { get; set; } = string.Empty;
+    public string? AdminReply { get; set; }
+    public bool IsClosed { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime? RepliedAt { get; set; }
+}
+
+public class UserFriend
+{
+    public int Id { get; set; }
+    public int UserId { get; set; }
+    public User User { get; set; } = null!;
+    public int FriendUserId { get; set; }
+    public User FriendUser { get; set; } = null!;
+    public bool IsAccepted { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+
+public class ChatMessage
+{
+    public int Id { get; set; }
+    public int FromUserId { get; set; }
+    public User FromUser { get; set; } = null!;
+    public int ToUserId { get; set; }
+    public User ToUser { get; set; } = null!;
+    public string Body { get; set; } = string.Empty;
+    public string? AttachmentUrl { get; set; }
+    public DateTime SentAt { get; set; }
 }
 
 // FR-D14 / BR5: Admin-controlled heavy-rain flag, read at placement and stored in the BR17 snapshot.

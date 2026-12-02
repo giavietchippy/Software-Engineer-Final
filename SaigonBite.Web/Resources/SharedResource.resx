@@ -12,16 +12,59 @@
   <data name="NavDashboard" xml:space="preserve"><value>Dashboard</value></data>
   <data name="NavAccounts" xml:space="preserve"><value>Accounts</value></data>
   <data name="NavProfile" xml:space="preserve"><value>Profile</value></data>
+  <data name="NavPeople" xml:space="preserve"><value>People</value></data>
+  <data name="PeopleIntro" xml:space="preserve"><value>Send friend requests — the other person must accept before you appear in each other's friends list.</value></data>
+  <data name="PeopleSearchTitle" xml:space="preserve"><value>Search people</value></data>
+  <data name="PeopleSearchPlaceholder" xml:space="preserve"><value>Type a name, phone, district, or role…</value></data>
+  <data name="PeopleSearchEmpty" xml:space="preserve"><value>No matches — try another word.</value></data>
+  <data name="PeopleRecentChats" xml:space="preserve"><value>Recently chatted</value></data>
+  <data name="PeopleChat" xml:space="preserve"><value>Chat</value></data>
+  <data name="PeopleSuggested" xml:space="preserve"><value>Suggested near you</value></data>
+  <data name="PeopleDirectory" xml:space="preserve"><value>Everyone</value></data>
+  <data name="PeopleFriendsList" xml:space="preserve"><value>Your friends</value></data>
+  <data name="FriendAddByIdentifier" xml:space="preserve"><value>Add by identifier</value></data>
+  <data name="FriendIdentifierPlaceholder" xml:space="preserve"><value>Phone / passport / staff id</value></data>
+  <data name="FriendSendRequest" xml:space="preserve"><value>Send request</value></data>
+  <data name="FriendAccept" xml:space="preserve"><value>Accept</value></data>
+  <data name="FriendDecline" xml:space="preserve"><value>Decline</value></data>
+  <data name="FriendCancelRequest" xml:space="preserve"><value>Cancel request</value></data>
+  <data name="FriendPending" xml:space="preserve"><value>Pending</value></data>
+  <data name="FriendLabel" xml:space="preserve"><value>Friend</value></data>
+  <data name="FriendRequestsIncoming" xml:space="preserve"><value>Friend requests</value></data>
+  <data name="FriendRequestsOutgoing" xml:space="preserve"><value>Requests you sent</value></data>
+  <data name="FriendRequestSent" xml:space="preserve"><value>Friend request sent.</value></data>
+  <data name="FriendRequestAccepted" xml:space="preserve"><value>You are now friends.</value></data>
+  <data name="FriendRequestDeclined" xml:space="preserve"><value>Request declined.</value></data>
+  <data name="FriendRequestCancelled" xml:space="preserve"><value>Request cancelled.</value></data>
+  <data name="FriendUnfriend" xml:space="preserve"><value>Unfriend</value></data>
+  <data name="FriendRemoved" xml:space="preserve"><value>Removed from your friends.</value></data>
+  <data name="ConfirmUnfriend" xml:space="preserve"><value>Remove this person from your friends?</value></data>
   <data name="NavLogin" xml:space="preserve"><value>Log in</value></data>
   <data name="NavRegister" xml:space="preserve"><value>Register</value></data>
   <data name="NavLogout" xml:space="preserve"><value>Log out</value></data>
   <data name="NavPrivacy" xml:space="preserve"><value>Privacy</value></data>
+  <data name="NavHelp" xml:space="preserve"><value>Help</value></data>
   <data name="Language" xml:space="preserve"><value>Language</value></data>
   <data name="English" xml:space="preserve"><value>EN</value></data>
   <data name="Vietnamese" xml:space="preserve"><value>VI</value></data>
   <data name="Footer" xml:space="preserve"><value>© 2026 SaigonBite - cloud kitchen delivery</value></data>
   <data name="HubsTitle" xml:space="preserve"><value>Choose a kitchen</value></data>
   <data name="HubsSubtitle" xml:space="preserve"><value>Pick a hub to see its menu. Load counts Confirmed and Preparing orders.</value></data>
+  <data name="HubAccountTitle" xml:space="preserve"><value>Kitchen account</value></data>
+  <data name="HubNoAccount" xml:space="preserve"><value>No kitchen account is linked to this hub yet.</value></data>
+  <data name="HubPrimaryDistrict" xml:space="preserve"><value>Primary district</value></data>
+  <data name="HubCustomerRating" xml:space="preserve"><value>Customer rating</value></data>
+  <data name="HubRankLabel" xml:space="preserve"><value>Rank</value></data>
+  <data name="HubRankTitle" xml:space="preserve"><value>Rank among hubs by average customer reviews</value></data>
+  <data name="HubRankExplainer" xml:space="preserve"><value>Higher rank (#1 best) means a better average star rating from delivered orders. Rate your kitchen after delivery on the order track page.</value></data>
+  <data name="HubNotRanked" xml:space="preserve"><value>Not ranked yet</value></data>
+  <data name="HubNoReviewsYet" xml:space="preserve"><value>No customer reviews yet</value></data>
+  <data name="HubReviewCount" xml:space="preserve"><value>{0} review(s)</value></data>
+  <data name="HubReviewsTitle" xml:space="preserve"><value>Customer reviews</value></data>
+  <data name="HubReviewsEmpty" xml:space="preserve"><value>No reviews yet. After delivery you can rate this kitchen on your order track page.</value></data>
+  <data name="HubReadReviews" xml:space="preserve"><value>Read recent reviews</value></data>
+  <data name="HubSeeAllReviews" xml:space="preserve"><value>See all reviews on the menu</value></data>
+  <data name="HubReviewNoComment" xml:space="preserve"><value>No written comment.</value></data>
   <data name="HubName" xml:space="preserve"><value>Kitchen</value></data>
   <data name="HubLoad" xml:space="preserve"><value>Load</value></data>
   <data name="HubCapacity" xml:space="preserve"><value>Capacity</value></data>
@@ -30,6 +73,10 @@
   <data name="HubBusyMessage" xml:space="preserve"><value>This kitchen is busy (90% or more). Please choose another hub.</value></data>
   <data name="HubQuiet" xml:space="preserve"><value>Quiet Kitchen: 10% off</value></data>
   <data name="HubNoHubs" xml:space="preserve"><value>No kitchens are available.</value></data>
+  <data name="HubSaved" xml:space="preserve"><value>Hub saved.</value></data>
+  <data name="HubKitchenPhoto" xml:space="preserve"><value>Kitchen photo</value></data>
+  <data name="HubUploadPhoto" xml:space="preserve"><value>Upload photo</value></data>
+  <data name="HubPhotoCustomerHint" xml:space="preserve"><value>Customers see this on the hub list and menu cover (same as stock images in wwwroot/images/hubs).</value></data>
   <data name="MenuTitle" xml:space="preserve"><value>Menu</value></data>
   <data name="MenuFor" xml:space="preserve"><value>Menu for</value></data>
   <data name="Brand" xml:space="preserve"><value>Brand</value></data>
@@ -175,6 +222,26 @@
   <data name="ConfirmNo" xml:space="preserve"><value>Go back</value></data>
   <data name="ConfirmCancelOrder" xml:space="preserve"><value>Cancel this order? This cannot be undone.</value></data>
   <data name="ConfirmDeactivate" xml:space="preserve"><value>Deactivate this account? The user can no longer sign in. Order history is kept.</value></data>
+  <data name="DeactivateReasonLabel" xml:space="preserve"><value>Reason</value></data>
+  <data name="DeactivateReasonPlaceholder" xml:space="preserve"><value>Why is this account being deactivated? The user will see this after signing in with the correct password.</value></data>
+  <data name="DeactivateConfirm" xml:space="preserve"><value>Deactivate with reason</value></data>
+  <data name="LoginDeactivatedIntro" xml:space="preserve"><value>This account has been deactivated. You can still use Help to contact support and read replies; the rest of the app is unavailable until an administrator reactivates you.</value></data>
+  <data name="LoginDeactivatedNoReason" xml:space="preserve"><value>No reason was recorded. See Help for more information.</value></data>
+  <data name="HelpGuestDeactivatedTitle" xml:space="preserve"><value>Deactivated account</value></data>
+  <data name="HelpGuestDeactivatedBody" xml:space="preserve"><value>An administrator may have deactivated your account. You can still sign in, but only the Help page is available—send messages and read replies there.</value></data>
+  <data name="HelpGuestDeactivatedHint" xml:space="preserve"><value>Removed accounts cannot sign in. Suspended accounts see the deactivation reason after log in.</value></data>
+  <data name="HelpSignedInSupportTitle" xml:space="preserve"><value>Request support</value></data>
+  <data name="HelpDeactivatedSupportTitle" xml:space="preserve"><value>Request support on a deactivated account</value></data>
+  <data name="HelpDeactivatedSupportSend" xml:space="preserve"><value>Send support request</value></data>
+  <data name="HelpDeactivatedSupportSent" xml:space="preserve"><value>Support request sent. An administrator will reply in the admin inbox.</value></data>
+  <data name="HelpSupportSubject" xml:space="preserve"><value>Subject</value></data>
+  <data name="HelpSupportMessage" xml:space="preserve"><value>Message</value></data>
+  <data name="HelpSupportYourMessages" xml:space="preserve"><value>Your support messages</value></data>
+  <data name="HelpSupportAdminReply" xml:space="preserve"><value>Reply from support</value></data>
+  <data name="HelpSupportAwaitingReply" xml:space="preserve"><value>Waiting for an administrator to reply.</value></data>
+  <data name="HelpSupportViewRepliesTitle" xml:space="preserve"><value>See admin replies</value></data>
+  <data name="HelpSupportViewRepliesHint" xml:space="preserve"><value>Use your sign-in details to load your messages and any replies (no need to send a new request).</value></data>
+  <data name="HelpSupportViewRepliesButton" xml:space="preserve"><value>Load messages</value></data>
   <data name="HomeFlowTitle" xml:space="preserve"><value>How an order moves</value></data>
   <data name="HomeStaffNote" xml:space="preserve"><value>Kitchen and shipper screens are not available in this version. You can still view your profile.</value></data>
   <data name="HomeRuleMinTitle" xml:space="preserve"><value>Minimum order</value></data>
@@ -184,6 +251,26 @@
   <data name="HomeRuleQuietTitle" xml:space="preserve"><value>Quiet kitchens</value></data>
   <data name="HomeRuleQuietText" xml:space="preserve"><value>Kitchens with a light load take 10% off the food.</value></data>
   <data name="PrivacyText" xml:space="preserve"><value>SaigonBite is a university project. It stores only the account details and orders you enter, to run the demo.</value></data>
+  <data name="HelpGuestTitle" xml:space="preserve"><value>Help</value></data>
+  <data name="HelpGuestIntro" xml:space="preserve"><value>Quick answers for browsing without an account. Sign in to order food or send a support message.</value></data>
+  <data name="HelpGuestOrderTitle" xml:space="preserve"><value>Ordering food</value></data>
+  <data name="HelpGuestOrderBody" xml:space="preserve"><value>Register or log in as a customer (local or tourist), choose a kitchen hub, add items to your cart, and check out with your delivery address. You can track the order until it is delivered.</value></data>
+  <data name="HelpGuestAccountTitle" xml:space="preserve"><value>Accounts</value></data>
+  <data name="HelpGuestAccountBody" xml:space="preserve"><value>New customers register with a phone number and password. Kitchen (hub), shipper, and admin accounts are created by an administrator only—not through Register.</value></data>
+  <data name="HelpGuestStaffTitle" xml:space="preserve"><value>Kitchen and shipper accounts</value></data>
+  <data name="HelpGuestStaffBody" xml:space="preserve"><value>Hub (kitchen) and shipper logins are not self-service. Request access below; an admin will review and create your account.</value></data>
+  <data name="HelpGuestStaffNoRegister" xml:space="preserve"><value>You cannot register as kitchen staff or shipper on this site.</value></data>
+  <data name="HelpStaffRequestRole" xml:space="preserve"><value>Role you need</value></data>
+  <data name="HelpStaffRequestContact" xml:space="preserve"><value>How we can reach you</value></data>
+  <data name="HelpStaffRequestContactHint" xml:space="preserve"><value>Phone, e-mail, or preferred login ID</value></data>
+  <data name="HelpStaffRequestHub" xml:space="preserve"><value>Preferred hub (kitchen)</value></data>
+  <data name="HelpStaffRequestHubHint" xml:space="preserve"><value>Hub name or district, if known</value></data>
+  <data name="HelpStaffRequestMessage" xml:space="preserve"><value>Tell the admin why you need access</value></data>
+  <data name="HelpStaffRequestSubmit" xml:space="preserve"><value>Send request to admin</value></data>
+  <data name="HelpStaffRequestSent" xml:space="preserve"><value>Request sent. An administrator will reply in Support requests.</value></data>
+  <data name="RegisterCustomerOnly" xml:space="preserve"><value>Registration is for customer (local/tourist) accounts only.</value></data>
+  <data name="HelpGuestSupportTitle" xml:space="preserve"><value>Need more help?</value></data>
+  <data name="HelpGuestSupportBody" xml:space="preserve"><value>If your account is active, sign in and use Help from the footer. If it is deactivated, use the support form in the section above—no sign-in required.</value></data>
   <data name="CartEmptyTitle" xml:space="preserve"><value>Your cart is empty</value></data>
   <data name="PriceStale" xml:space="preserve"><value>You changed quantities or voucher. Use Apply / preview to refresh the prices.</value></data>
   <data name="LoginTitle" xml:space="preserve"><value>Log in</value></data>
@@ -229,6 +316,11 @@
   <data name="AccountActive" xml:space="preserve"><value>Active</value></data>
   <data name="AccountInactive" xml:space="preserve"><value>Inactive</value></data>
   <data name="Deactivate" xml:space="preserve"><value>Deactivate</value></data>
+  <data name="RemoveAccount" xml:space="preserve"><value>Remove account</value></data>
+  <data name="ConfirmRemoveAccount" xml:space="preserve"><value>Remove this account? The user can no longer sign in. Order history is kept.</value></data>
+  <data name="ConfigureAccount" xml:space="preserve"><value>Configure</value></data>
+  <data name="SaveAccountSettings" xml:space="preserve"><value>Save settings</value></data>
+  <data name="AccountListRefreshed" xml:space="preserve"><value>List refreshed for account</value></data>
   <data name="Reactivate" xml:space="preserve"><value>Reactivate</value></data>
   <data name="CreateStaff" xml:space="preserve"><value>Create staff account</value></data>
   <data name="HubIdKitchen" xml:space="preserve"><value>Hub id (kitchen staff)</value></data>
@@ -281,12 +373,27 @@
   <data name="KitchenMarkReady" xml:space="preserve"><value>Mark ready</value></data>
   <data name="KitchenWaitShipper" xml:space="preserve"><value>Waiting for a shipper to pick it up.</value></data>
   <data name="KitchenUpdated" xml:space="preserve"><value>Order updated.</value></data>
+  <data name="KitchenAddProduct" xml:space="preserve"><value>Add product</value></data>
+  <data name="KitchenProductBrand" xml:space="preserve"><value>Brand</value></data>
+  <data name="KitchenProductName" xml:space="preserve"><value>Product name</value></data>
+  <data name="KitchenProductPrice" xml:space="preserve"><value>Price (₫)</value></data>
+  <data name="KitchenProductStock" xml:space="preserve"><value>Starting stock</value></data>
+  <data name="KitchenProductPhoto" xml:space="preserve"><value>Photo</value></data>
+  <data name="ProductSaved" xml:space="preserve"><value>Product saved.</value></data>
+  <data name="StockSaved" xml:space="preserve"><value>Stock updated.</value></data>
+  <data name="KitchenAutoPickShipper" xml:space="preserve"><value>Auto-pick nearest shipper</value></data>
+  <data name="MenuStockLeft" xml:space="preserve"><value>{0} left</value></data>
   <data name="ShipperTitle" xml:space="preserve"><value>My deliveries</value></data>
   <data name="ShipperLimitNote" xml:space="preserve"><value>Maximum orders out for delivery at the same time:</value></data>
   <data name="ShipperActive" xml:space="preserve"><value>Active deliveries</value></data>
   <data name="ShipperDone" xml:space="preserve"><value>Recently completed</value></data>
   <data name="ShipperEmpty" xml:space="preserve"><value>No orders are assigned to you right now.</value></data>
   <data name="ShipperPickup" xml:space="preserve"><value>Pick up order</value></data>
+  <data name="ShipperReject" xml:space="preserve"><value>Decline order</value></data>
+  <data name="ConfirmRejectAssignment" xml:space="preserve"><value>Decline this assignment? The kitchen will assign another shipper.</value></data>
+  <data name="ShipperRejected" xml:space="preserve"><value>Assignment declined. The kitchen has been notified.</value></data>
+  <data name="KitchenReassignShipper" xml:space="preserve"><value>Assign another shipper</value></data>
+  <data name="KitchenDeclinedShippersNote" xml:space="preserve"><value>Shippers who declined this order are hidden from the list.</value></data>
   <data name="ShipperConfirmCash" xml:space="preserve"><value>Cash received</value></data>
   <data name="ShipperMarkDelivered" xml:space="preserve"><value>Mark delivered</value></data>
   <data name="ShipperMarkFailed" xml:space="preserve"><value>Delivery failed</value></data>

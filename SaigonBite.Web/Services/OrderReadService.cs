@@ -26,7 +26,9 @@ public sealed class OrderReadService
             order.SnapshotDistanceKm, order.SnapshotHubLoad, order.SnapshotHeavyRain,
             order.VoucherId, order.VoucherNote,
             order.Lines.Select(l => new OrderLineDto(
-                l.MenuItemId, l.MenuItem.Name, l.MenuItem.Category, l.Quantity, l.UnitPrice)).ToList());
+                l.MenuItemId, l.MenuItem.Name, l.MenuItem.Category, l.Quantity, l.UnitPrice)).ToList(),
+            order.AssignedShipperId,
+            order.ShipperTip);
     }
 
     /// <summary>FR-C5: only the signed-in customer's orders, newest first.</summary>
@@ -70,7 +72,9 @@ public sealed record OrderDetailDto(
     bool HeavyRain,
     int? VoucherId,
     string? VoucherNote,
-    IReadOnlyList<OrderLineDto> Lines);
+    IReadOnlyList<OrderLineDto> Lines,
+    int? AssignedShipperId = null,
+    decimal ShipperTip = 0m);
 
 public sealed record OrderLineDto(
     int MenuItemId, string ItemName, string Category, int Quantity, decimal UnitPrice);

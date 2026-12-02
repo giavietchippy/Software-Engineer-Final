@@ -7,12 +7,16 @@ namespace SaigonBite.Web.Services;
 
 public sealed record StaffAccountInput(Role Role, string Identifier, string Password, int? HubId);
 public sealed record AccountDto(
-    int Id, Role Role, string Identifier, int? HubId, bool IsActive, bool IsDeleted);
+    int Id, Role Role, string Identifier, int? HubId, bool IsActive, bool IsDeleted, string? DeactivationReason);
 public sealed record SelfProfileDto(
     int Id, Role Role, string Identifier, string? Mobile, string? Passport,
-    string? Nationality, string? Email);
+    string? Nationality, string? Email,
+    string DisplayName, string AvatarUrl, string HomeDistrict, string AddressLine,
+    ShipperAvailability ShipperAvailability);
 public sealed record SelfProfileInput(
-    string Identifier, string? Password = null, string Nationality = "", string Email = "");
+    string Identifier, string? Password = null, string Nationality = "", string Email = "",
+    string DisplayName = "", string AvatarUrl = "", string HomeDistrict = "", string AddressLine = "",
+    ShipperAvailability? ShipperAvailability = null);
 public sealed record AccountResult(bool Accepted, int? UserId, string? Error)
 {
     public static AccountResult Ok(int userId) => new(true, userId, null);
@@ -34,6 +38,25 @@ public sealed class AccountManagementService
         _hasher = hasher;
     }
 
+    public async Task<string> SuggestKitchenIdentifierAsync(int hubId)
+    {
+        if (hubId < 1) return "kitchen-1";
+        var prefix = $"kitchen{hubId}-";
+        var existing = await _db.Users.IgnoreQueryFilters().AsNoTracking()
+            .Where(u => u.Role == Role.KitchenStaff && u.HubId == hubId)
+            .Select(u => u.Identifier)
+            .ToListAsync();
+        var max = 0;
+        foreach (var id in existing)
+        {
+            if (!id.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) continue;
+            var tail = id[prefix.Length..];
+            if (int.TryParse(tail, out var n)) max = Math.Max(max, n);
+        }
+
+        return prefix + (max + 1);
+    }
+
     public async Task<AccountResult> CreateStaffAsync(StaffAccountInput input, int adminUserId)
     {
         if (!await IsAdminAsync(adminUserId))
@@ -44,7 +67,7 @@ public sealed class AccountManagementService
         var user = new User
         {
             Role = input.Role,
-            Identifier = AccountValidation.Normalize(input.Identifier),
+            Identifier = AccountValidation.NormalizeStaff(input.Identifier),
             PasswordHash = _hasher.HashPassword(new User(), input.Password), // random salt (BR18)
             HubId = input.Role == Role.KitchenStaff ? input.HubId : null,
             IsActive = true,
@@ -63,7 +86,7 @@ public sealed class AccountManagementService
             .Where(u => term.Length == 0
                         || u.Identifier.Contains(term, StringComparison.OrdinalIgnoreCase))
             .OrderBy(u => u.Id)
-            .Select(u => new AccountDto(u.Id, u.Role, u.Identifier, u.HubId, u.IsActive, u.IsDeleted))
+            .Select(u => new AccountDto(u.Id, u.Role, u.Identifier, u.HubId, u.IsActive, u.IsDeleted, u.DeactivationReason))
             .ToList();
     }
 
@@ -77,7 +100,7 @@ public sealed class AccountManagementService
         if (error is not null) return OperationResult.Fail(error);
 
         user.Role = input.Role;
-        user.Identifier = AccountValidation.Normalize(input.Identifier);
+        user.Identifier = AccountValidation.NormalizeStaff(input.Identifier);
         user.HubId = input.Role == Role.KitchenStaff ? input.HubId : null;
         if (!string.IsNullOrEmpty(input.Password))
             user.PasswordHash = _hasher.HashPassword(user, input.Password);
@@ -85,10 +108,14 @@ public sealed class AccountManagementService
         return OperationResult.Ok();
     }
 
-    public async Task<OperationResult> DeactivateAsync(int userId, int adminUserId)
+    /// <summary>Suspend sign-in; account stays in the directory (can reactivate without restoring from removal).</summary>
+    public async Task<OperationResult> SuspendAsync(int userId, int adminUserId, string? reason)
     {
         if (!await IsAdminAsync(adminUserId))
             return OperationResult.Fail("Only an active Admin can manage accounts.");
+        var trimmed = (reason ?? string.Empty).Trim();
+        if (trimmed.Length < 3)
+            return OperationResult.Fail("A deactivation reason is required (at least 3 characters).");
         var user = await _db.Users.IgnoreQueryFilters().SingleOrDefaultAsync(u => u.Id == userId);
         if (user is null) return OperationResult.Fail("User not found.");
         if (user.Role == Role.Admin && user.IsActive && !user.IsDeleted
@@ -96,7 +123,24 @@ public sealed class AccountManagementService
             return OperationResult.Fail("The last active Admin cannot be deactivated.");
 
         user.IsActive = false;
-        user.IsDeleted = true; // A-09: soft delete, never a hard delete
+        user.DeactivationReason = trimmed;
+        await _db.SaveChangesAsync();
+        return OperationResult.Ok();
+    }
+
+    /// <summary>Soft-remove (A-09): deactivate and mark deleted; history retained.</summary>
+    public async Task<OperationResult> RemoveAccountAsync(int userId, int adminUserId)
+    {
+        if (!await IsAdminAsync(adminUserId))
+            return OperationResult.Fail("Only an active Admin can manage accounts.");
+        var user = await _db.Users.IgnoreQueryFilters().SingleOrDefaultAsync(u => u.Id == userId);
+        if (user is null) return OperationResult.Fail("User not found.");
+        if (user.Role == Role.Admin && user.IsActive && !user.IsDeleted
+            && await ActiveAdminCountAsync() <= 1)
+            return OperationResult.Fail("The last active Admin cannot be removed.");
+
+        user.IsActive = false;
+        user.IsDeleted = true;
         await _db.SaveChangesAsync();
         return OperationResult.Ok();
     }
@@ -110,6 +154,7 @@ public sealed class AccountManagementService
 
         user.IsDeleted = false;
         user.IsActive = true; // A-09: reactivation restores both flags
+        user.DeactivationReason = null;
         await _db.SaveChangesAsync();
         return OperationResult.Ok();
     }
@@ -125,7 +170,9 @@ public sealed class AccountManagementService
         var tourist = await _db.TouristProfiles.AsNoTracking()
             .SingleOrDefaultAsync(p => p.UserId == userId);
         return new SelfProfileDto(user.Id, user.Role, user.Identifier,
-            local?.Mobile, tourist?.Passport, tourist?.Nationality, tourist?.Email);
+            local?.Mobile, tourist?.Passport, tourist?.Nationality, tourist?.Email,
+            user.DisplayName, user.AvatarUrl, user.HomeDistrict, user.AddressLine,
+            user.ShipperAvailability);
     }
 
     public async Task<OperationResult> UpdateOwnProfileAsync(int userId, SelfProfileInput input)
@@ -169,7 +216,22 @@ public sealed class AccountManagementService
             tourist.Nationality = input.Nationality.Trim();
             tourist.Email = input.Email.Trim();
         }
-        // A-17: staff profiles have no extra BR18 fields; only the identifier can change.
+        var displayName = (input.DisplayName ?? string.Empty).Trim();
+        user.DisplayName = displayName.Length > 0 ? displayName : user.Identifier;
+        var avatar = (input.AvatarUrl ?? string.Empty).Trim();
+        if (avatar.Length > 0 && (avatar.StartsWith('/') || avatar.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase)))
+        {
+            if (avatar.StartsWith("data:", StringComparison.OrdinalIgnoreCase) && avatar.Length > 600_000)
+                return OperationResult.Fail("Uploaded image is too large to store.");
+            if (avatar.Length <= 600_000)
+                user.AvatarUrl = avatar;
+        }
+
+        user.HomeDistrict = (input.HomeDistrict ?? string.Empty).Trim();
+        user.AddressLine = (input.AddressLine ?? string.Empty).Trim();
+        if (user.Role == Role.Shipper && input.ShipperAvailability is { } shipState)
+            user.ShipperAvailability = shipState;
+        // A-17: staff profiles have no extra BR18 fields beyond display/address; identifier still follows BR18.
 
         await _db.SaveChangesAsync();
         return OperationResult.Ok();
@@ -201,7 +263,7 @@ public sealed class AccountManagementService
                 return "Kitchen staff must belong to an active hub.";
         }
         if (await AccountValidation.IdentifierTakenAsync(
-                _db, AccountValidation.Normalize(input.Identifier), excludeUserId))
+                _db, AccountValidation.NormalizeStaff(input.Identifier), excludeUserId))
             return "This identifier is already registered (BR18/A-09).";
         return null;
     }

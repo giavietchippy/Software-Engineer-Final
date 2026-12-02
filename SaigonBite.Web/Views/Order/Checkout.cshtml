@@ -201,6 +201,27 @@
     </div>
 
     <div class="sb-co-col sb-co-right">
+        <div class="card mb-3 sb-co-card">
+            <div class="card-header">Shipper preference</div>
+            <div class="card-body row g-2">
+                <div class="col-12">
+                    <label class="form-label" for="SuggestedShipperId">Suggest a shipper (optional)</label>
+                    <select class="form-select" name="SuggestedShipperId" id="SuggestedShipperId">
+                        <option value="">— Let the hub decide —</option>
+                        @foreach (var s in Model.Shippers)
+                        {
+                            var ratingPart = s.AverageRating is { } ar ? $"{ar:0.0}★" : "—";
+                            var rankPart = s.RatingRank is { } rk ? $"#{rk}" : "";
+                            <option value="@s.Id" selected="@(Model.SuggestedShipperId == s.Id ? "selected" : null)">@s.Identifier · @ratingPart @rankPart (@s.Availability)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="ShipperTip">Tip for shipper (₫, after delivery)</label>
+                    <input class="form-control" type="number" min="0" step="1000" name="ShipperTip" id="ShipperTip" value="@Model.ShipperTip.ToString("0")" />
+                </div>
+            </div>
+        </div>
         <div class="sb-co-pay">
             <div class="card mb-3 sb-co-card">
                 <div class="card-header">@L["PaymentMethod"]</div>

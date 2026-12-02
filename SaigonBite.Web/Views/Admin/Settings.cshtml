@@ -12,6 +12,43 @@
 
 <partial name="_StaffToast" />
 
+<div class="card mb-3">
+    <div class="card-header">Account settings</div>
+    <div class="card-body">
+        <p class="text-muted small">Create kitchen and shipper logins, assign hubs, and deactivate staff.</p>
+        <a class="btn btn-primary" asp-action="Accounts">@L["NavAccounts"]</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header">Hub settings</div>
+            <div class="card-body">
+                <p class="text-muted small mb-2">Districts, capacity, auto-accept, descriptions.</p>
+                <a class="btn btn-outline-primary" asp-action="Hubs">Hubs</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-header">Voucher settings</div>
+            <div class="card-body">
+                <p class="text-muted small mb-2">Edit active vouchers, validity dates, and amounts.</p>
+                <a class="btn btn-outline-primary" asp-action="Vouchers">Vouchers</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header">Support requests</div>
+    <div class="card-body">
+        <p class="text-muted small mb-2">Read and reply to Help messages from other roles.</p>
+        <a class="btn btn-outline-primary" asp-action="Support">Support requests</a>
+    </div>
+</div>
+
 <div class="card sb-settings-card">
     <div class="card-header">@L["SettingsHeavyRain"]</div>
     <div class="card-body">

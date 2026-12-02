@@ -1,0 +1,18 @@
+@model IReadOnlyList<HubCustomerReview>
+@{
+    var total = ViewData["TotalReviewCount"] as int? ?? Model.Count;
+}
+<section class="card mb-3" id="hub-reviews" data-no-reveal aria-labelledby="hub-reviews-title">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h2 class="h6 mb-0" id="hub-reviews-title">@L["HubReviewsTitle"]</h2>
+        <span class="small text-muted">@string.Format(L["HubReviewCount"], total)</span>
+    </div>
+    <div class="card-body">
+        <partial name="_HubCustomerReviews" model="Model" />
+        @{
+            var choices = ViewData["HubOrderChoices"] as IReadOnlyList<HubMenuOrderChoice>
+                ?? Array.Empty<HubMenuOrderChoice>();
+        }
+        <partial name="_HubReviewCompose" model="choices" />
+    </div>
+</section>

@@ -1,0 +1,137 @@
+@model IReadOnlyList<StockRowDto>
+@{
+    ViewData["Title"] = "Products & stock";
+    var menu = ViewBag.Menu as IReadOnlyList<MenuAdminRowDto>;
+    var vouchers = ViewBag.Vouchers as IReadOnlyList<VoucherAdminDto> ?? Array.Empty<VoucherAdminDto>();
+    var brands = ViewBag.Brands as IReadOnlyList<HubBrandOptionDto> ?? Array.Empty<HubBrandOptionDto>();
+    var categories = new[] { "Noodles", "Rice", "Drinks", "Dessert" };
+}
+@{
+    var hubProfile = ViewBag.HubProfile as HubKitchenProfileDto;
+}
+<div class="sb-page-head"><h1>Product management</h1></div>
+<partial name="_StaffToast" />
+@if (hubProfile is not null)
+{
+    <div class="card mb-3">
+        <div class="card-header">@L["HubKitchenPhoto"]</div>
+        <div class="card-body d-flex flex-wrap align-items-start gap-3">
+            <partial name="_HubThumb" model="(hubProfile.ImageUrl, hubProfile.HubId, 96)" />
+            <div class="flex-grow-1">
+                <p class="mb-2 fw-semibold">@hubProfile.Name</p>
+                <p class="small text-muted mb-2">@L["HubPhotoCustomerHint"]</p>
+                <form asp-action="UploadHubImage" method="post" enctype="multipart/form-data" class="row g-2 align-items-end">
+                    <div class="col-12 col-md-8">
+                        <input class="form-control form-control-sm" name="image" type="file" accept="image/jpeg,image/png,image/webp,image/gif" required />
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <button type="submit" class="btn btn-outline-primary btn-sm w-100">@L["HubUploadPhoto"]</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+<div class="card mb-3">
+    <div class="card-header">@L["KitchenAddProduct"]</div>
+    <div class="card-body">
+        <form asp-action="AddProduct" method="post" enctype="multipart/form-data" class="row g-3">
+            <div class="col-12 col-md-4">
+                <label class="form-label" for="brandId">@L["KitchenProductBrand"]</label>
+                <select class="form-select" id="brandId" name="brandId" required>
+                    @foreach (var b in brands)
+                    {
+                        <option value="@b.BrandId">@b.BrandName</option>
+                    }
+                </select>
+            </div>
+            <div class="col-12 col-md-4">
+                <label class="form-label" for="name">@L["KitchenProductName"]</label>
+                <input class="form-control" id="name" name="name" required maxlength="120" />
+            </div>
+            <div class="col-12 col-md-4">
+                <label class="form-label" for="category">@L["Category"]</label>
+                <select class="form-select" id="category" name="category" required>
+                    @foreach (var cat in categories)
+                    {
+                        <option value="@cat">@L["Category" + cat]</option>
+                    }
+                </select>
+            </div>
+            <div class="col-6 col-md-3">
+                <label class="form-label" for="price">@L["KitchenProductPrice"]</label>
+                <input class="form-control" id="price" name="price" type="number" min="1000" step="1000" required />
+            </div>
+            <div class="col-6 col-md-3">
+                <label class="form-label" for="initialQuantity">@L["KitchenProductStock"]</label>
+                <input class="form-control" id="initialQuantity" name="initialQuantity" type="number" min="0" max="9999" value="20" required />
+            </div>
+            <div class="col-12 col-md-4">
+                <label class="form-label" for="image">@L["KitchenProductPhoto"]</label>
+                <input class="form-control" id="image" name="image" type="file" accept="image/jpeg,image/png,image/webp,image/gif" />
+            </div>
+            <div class="col-12 col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100">@L["KitchenAddProduct"]</button>
+            </div>
+        </form>
+    </div>
+</div>
+<div class="card mb-3">
+    <div class="card-header">Stock</div>
+    <div class="card-body">
+        @foreach (var row in Model)
+        {
+            <form asp-action="SaveStock" method="post" class="row g-2 align-items-center mb-2">
+                <div class="col-auto">
+                    <partial name="_ProductThumb" model="(row.ImageUrl, row.Category, 48)" />
+                </div>
+                <div class="col-5">@row.Name @(row.IsAvailable ? "" : "(unavailable)")</div>
+                <input type="hidden" name="menuItemId" value="@row.MenuItemId" />
+                <div class="col-3"><input class="form-control form-control-sm" type="number" name="quantity" value="@row.Quantity" min="0" /></div>
+                <div class="col-3"><button type="submit" class="btn btn-sm btn-primary">Update</button></div>
+            </form>
+        }
+    </div>
+</div>
+@if (menu is not null)
+{
+    <div class="card mb-3">
+        <div class="card-header">Availability</div>
+        <ul class="list-group list-group-flush">
+            @foreach (var item in menu)
+            {
+                <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
+                    <span class="d-flex align-items-center gap-2">
+                        <partial name="_ProductThumb" model="(item.ImageUrl, item.Category, 40)" />
+                        @item.Name
+                    </span>
+                    <form asp-action="ToggleItem" method="post">
+                        <input type="hidden" name="menuItemId" value="@item.Id" />
+                        <input type="hidden" name="available" value="@(!item.IsAvailable ? "true" : "false")" />
+                        <button type="submit" class="btn btn-sm btn-outline-secondary">@(item.IsAvailable ? "Mark unavailable" : "Mark available")</button>
+                    </form>
+                </li>
+            }
+        </ul>
+    </div>
+}
+<div class="card">
+    <div class="card-header">Suggest a voucher</div>
+    <form asp-action="AddVoucherHint" method="post" class="card-body row g-2">
+        <div class="col-4">
+            <label class="form-label small" for="voucherId">Voucher</label>
+            <select class="form-select" name="voucherId" id="voucherId" required>
+                <option value="">— Choose voucher —</option>
+                @foreach (var v in vouchers)
+                {
+                    <option value="@v.Id">#@v.Id · @v.Code (@v.Type @v.Value)</option>
+                }
+            </select>
+        </div>
+        <div class="col-6">
+            <label class="form-label small" for="hint">Hint for customers</label>
+            <input class="form-control" name="hint" id="hint" placeholder="Hint text for customers" required />
+        </div>
+        <div class="col-2 d-flex align-items-end"><button type="submit" class="btn btn-primary w-100">Add</button></div>
+    </form>
+</div>

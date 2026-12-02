@@ -1,6 +1,7 @@
 @model SelfProfileDto?
 @{
     ViewData["Title"] = L["ProfileTitle"];
+    var districts = ViewBag.Districts as IReadOnlyList<DistrictOption> ?? Array.Empty<DistrictOption>();
 }
 <div class="sb-auth wide">
     <div class="card">
@@ -17,11 +18,55 @@
         else
         {
             <p class="mb-3">@L["ProfileRole"]: <span class="sb-pill sb-pill-accent">@L["Role" + Model.Role]</span></p>
-            <form asp-action="Profile" method="post">
+            @if (!string.IsNullOrEmpty(Model.AvatarUrl))
+            {
+                <img src="@Model.AvatarUrl" alt="" class="rounded-circle mb-3" width="72" height="72" id="sb-avatar-preview" />
+            }
+            else
+            {
+                <img src="" alt="" class="rounded-circle mb-3 d-none" width="72" height="72" id="sb-avatar-preview" />
+            }
+            <form asp-action="Profile" method="post" enctype="multipart/form-data">
+                <div class="mb-3">
+                    <label class="form-label" for="DisplayName">Display name</label>
+                    <input class="form-control" id="DisplayName" name="DisplayName" value="@Model.DisplayName" required maxlength="80" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="avatarFile">Avatar photo</label>
+                    <input class="form-control" type="file" id="avatarFile" name="avatarFile" accept="image/jpeg,image/png,image/webp,image/gif" />
+                    <input type="hidden" name="AvatarUrl" value="@Model.AvatarUrl" />
+                    <p class="small text-muted mb-0 mt-1">JPEG, PNG, WebP, or GIF up to 512 KB. Preview updates instantly.</p>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="HomeDistrict">Home district</label>
+                    <select class="form-select" name="HomeDistrict" id="HomeDistrict" required>
+                        <option value="">— @L["District"] —</option>
+                        @foreach (var d in districts)
+                        {
+                            <option value="@d.Value" selected="@(string.Equals(Model.HomeDistrict, d.Value, StringComparison.OrdinalIgnoreCase) ? "selected" : null)">@L[d.LabelKey]</option>
+                        }
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="AddressLine">Address</label>
+                    <input class="form-control" id="AddressLine" name="AddressLine" value="@Model.AddressLine" />
+                </div>
                 <div class="mb-3">
                     <label class="form-label" for="Identifier">@L["MobileOrPassport"]</label>
                     <input class="form-control" id="Identifier" name="Identifier" value="@Model.Identifier" />
                 </div>
+                @if (Model.Role == Role.Shipper)
+                {
+                    <div class="mb-3">
+                        <label class="form-label" for="ShipperAvailability">Availability</label>
+                        <select class="form-select" name="ShipperAvailability" id="ShipperAvailability">
+                            @foreach (SaigonBite.Web.Data.ShipperAvailability state in Enum.GetValues<SaigonBite.Web.Data.ShipperAvailability>())
+                            {
+                                <option value="@state" selected="@(Model.ShipperAvailability == state ? "selected" : null)">@state</option>
+                            }
+                        </select>
+                    </div>
+                }
                 @if (Model.Role == Role.Tourist)
                 {
                     <div class="mb-3">
@@ -42,3 +87,19 @@
         }
     </div>
 </div>
+@section Scripts {
+    <script>
+        (function () {
+            var input = document.getElementById('avatarFile');
+            var preview = document.getElementById('sb-avatar-preview');
+            if (!input || !preview) return;
+            input.addEventListener('change', function () {
+                var f = input.files && input.files[0];
+                if (!f) return;
+                var url = URL.createObjectURL(f);
+                preview.src = url;
+                preview.classList.remove('d-none');
+            });
+        })();
+    </script>
+}

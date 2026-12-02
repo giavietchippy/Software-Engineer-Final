@@ -1,0 +1,19 @@
+@model (string? ImageUrl, int HubId, int Size)
+@{
+    var url = string.IsNullOrWhiteSpace(Model.ImageUrl) ? null : Url.Content(Model.ImageUrl);
+    var id = "sb-hubthumb-" + Guid.NewGuid().ToString("N");
+}
+<span class="sb-hub-thumb sb-product-thumb" style="width:@(Model.Size)px;height:@(Model.Size)px;">
+    @if (url is not null)
+    {
+        <img id="@id" src="@url" alt="" loading="lazy" decoding="async"
+             onerror="this.hidden=true; document.getElementById('@(id)-ph').hidden=false;" />
+        <span id="@(id)-ph" class="sb-product-thumb-ph" hidden>
+            <partial name="_Scene" model='"kitchen"' />
+        </span>
+    }
+    else
+    {
+        <span class="sb-product-thumb-ph"><partial name="_Scene" model='"kitchen"' /></span>
+    }
+</span>

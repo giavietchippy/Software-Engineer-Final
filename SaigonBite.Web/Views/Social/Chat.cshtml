@@ -1,0 +1,83 @@
+@model IReadOnlyList<ChatDto>
+@{ ViewData["Title"] = "Chat"; var with = (int)(ViewBag.With ?? 0); var withName = ViewBag.WithName as string ?? "User"; }
+<partial name="_StaffToast" />
+<div class="sb-page-head">
+    <h1>Chat with @withName</h1>
+    <a asp-action="People" class="btn btn-sm btn-outline-secondary">Back to People</a>
+</div>
+@if (with > 0)
+{
+    <div class="card mb-3">
+        <div class="card-body sb-chat-log" style="max-height:360px;overflow:auto">
+            @if (Model.Count == 0)
+            {
+                <p class="text-muted small mb-0">No messages yet. Say hi.</p>
+            }
+            @foreach (var m in Model)
+            {
+                <div class="small mb-2 @(m.IsMine ? "text-end" : "")">
+                    <strong>@(m.IsMine ? "You" : withName)</strong>
+                    @if (!string.IsNullOrWhiteSpace(m.Body))
+                    {
+                        <span class="d-block">@m.Body</span>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(m.AttachmentUrl))
+                    {
+                        var isImage = m.AttachmentUrl.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase)
+                            || m.AttachmentUrl.EndsWith(".jpeg", StringComparison.OrdinalIgnoreCase)
+                            || m.AttachmentUrl.EndsWith(".png", StringComparison.OrdinalIgnoreCase)
+                            || m.AttachmentUrl.EndsWith(".webp", StringComparison.OrdinalIgnoreCase)
+                            || m.AttachmentUrl.EndsWith(".gif", StringComparison.OrdinalIgnoreCase);
+                        if (isImage)
+                        {
+                            <a href="@m.AttachmentUrl" target="_blank" rel="noopener"><img src="@m.AttachmentUrl" alt="Attachment" class="rounded mt-1" style="max-width:220px;max-height:160px" /></a>
+                        }
+                        else
+                        {
+                            <a href="@m.AttachmentUrl" target="_blank" rel="noopener" class="d-inline-block mt-1">📎 Download file</a>
+                        }
+                    }
+                    <span class="text-muted">@m.SentAt.ToString("HH:mm")</span>
+                </div>
+            }
+        </div>
+    </div>
+    <form asp-action="Send" method="post" enctype="multipart/form-data" class="sb-chat-compose" id="sb-chat-form">
+        <input type="hidden" name="toUserId" value="@with" />
+        <div class="sb-chat-emoji mb-2" role="group" aria-label="Emoji">
+            @foreach (var em in new[] { "😀", "😂", "❤️", "👍", "🙏", "🍜", "☕", "🛵" })
+            {
+                <button type="button" class="btn btn-sm btn-outline-secondary sb-chat-emoji-btn" data-emoji="@em">@em</button>
+            }
+        </div>
+        <div class="row g-2 align-items-end">
+            <div class="col-12 col-md-7">
+                <label class="visually-hidden" for="sb-chat-body">Message</label>
+                <input class="form-control" name="body" id="sb-chat-body" autocomplete="off" placeholder="Type a message…" />
+            </div>
+            <div class="col-8 col-md-3">
+                <label class="form-label small mb-1" for="sb-chat-file">Attach file</label>
+                <input type="file" class="form-control form-control-sm" name="attachment" id="sb-chat-file" accept="image/*,.pdf" />
+            </div>
+            <div class="col-4 col-md-2">
+                <button type="submit" class="btn btn-primary w-100">Send</button>
+            </div>
+        </div>
+    </form>
+}
+
+@section Scripts {
+    <script>
+        (function () {
+            var body = document.getElementById('sb-chat-body');
+            document.querySelectorAll('.sb-chat-emoji-btn').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    if (!body) return;
+                    var em = btn.getAttribute('data-emoji') || '';
+                    body.value = (body.value || '') + em;
+                    body.focus();
+                });
+            });
+        })();
+    </script>
+}

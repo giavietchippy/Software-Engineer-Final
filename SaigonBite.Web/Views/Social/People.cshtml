@@ -1,0 +1,198 @@
+@model PeoplePageDto
+@using SaigonBite.Web.Services
+@{ ViewData["Title"] = L["NavPeople"]; }
+<div class="sb-page-head">
+    <h1>@L["NavPeople"]</h1>
+    <p class="text-muted small mb-0">@L["PeopleIntro"]</p>
+</div>
+<partial name="_StaffToast" />
+
+<div class="card mb-3">
+    <div class="card-header">@L["PeopleSearchTitle"]</div>
+    <div class="card-body">
+        <input type="search" id="sb-people-search" class="form-control" placeholder="@L["PeopleSearchPlaceholder"]" autocomplete="off" />
+        <p class="small text-muted mb-0 mt-2" id="sb-people-search-hint" hidden>@L["PeopleSearchEmpty"]</p>
+    </div>
+</div>
+
+@if (Model.IncomingRequests.Count > 0)
+{
+    <h2 class="h6 mb-2">@L["FriendRequestsIncoming"]</h2>
+    <ul class="list-group mb-4" id="sb-people-incoming">
+        @foreach (var r in Model.IncomingRequests)
+        {
+            var label = string.IsNullOrWhiteSpace(r.DisplayName) ? r.Identifier : r.DisplayName;
+            var searchText = $"{label} {r.Identifier}".ToLowerInvariant();
+            <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2 sb-people-row" data-people-search="@searchText">
+                <span class="d-flex align-items-center gap-2">
+                    @if (!string.IsNullOrEmpty(r.AvatarUrl)) { <img src="@r.AvatarUrl" alt="" width="32" height="32" class="rounded-circle" /> }
+                    <span>
+                        <span class="fw-semibold">@label</span>
+                        <span class="small text-muted d-block">@r.CreatedAt.ToString("dd/MM HH:mm")</span>
+                    </span>
+                </span>
+                <span class="d-flex gap-1">
+                    <form asp-action="AcceptFriend" method="post">
+                        <input type="hidden" name="requestId" value="@r.RequestId" />
+                        <button type="submit" class="btn btn-sm btn-primary">@L["FriendAccept"]</button>
+                    </form>
+                    <form asp-action="DeclineFriend" method="post">
+                        <input type="hidden" name="requestId" value="@r.RequestId" />
+                        <button type="submit" class="btn btn-sm btn-outline-secondary">@L["FriendDecline"]</button>
+                    </form>
+                </span>
+            </li>
+        }
+    </ul>
+}
+
+@if (Model.OutgoingRequests.Count > 0)
+{
+    <h2 class="h6 mb-2">@L["FriendRequestsOutgoing"]</h2>
+    <ul class="list-group mb-4" id="sb-people-outgoing">
+        @foreach (var r in Model.OutgoingRequests)
+        {
+            var label = string.IsNullOrWhiteSpace(r.DisplayName) ? r.Identifier : r.DisplayName;
+            var searchText = $"{label} {r.Identifier}".ToLowerInvariant();
+            <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2 sb-people-row" data-people-search="@searchText">
+                <span class="d-flex align-items-center gap-2">
+                    @if (!string.IsNullOrEmpty(r.AvatarUrl)) { <img src="@r.AvatarUrl" alt="" width="32" height="32" class="rounded-circle" /> }
+                    <span class="fw-semibold">@label</span>
+                </span>
+                <form asp-action="CancelFriendRequest" method="post">
+                    <input type="hidden" name="requestId" value="@r.RequestId" />
+                    <button type="submit" class="btn btn-sm btn-outline-secondary">@L["FriendCancelRequest"]</button>
+                </form>
+            </li>
+        }
+    </ul>
+}
+
+@if (Model.RecentChats.Count > 0)
+{
+    <h2 class="h6 mb-2">@L["PeopleRecentChats"]</h2>
+    <ul class="list-group mb-4" id="sb-people-recent">
+        @foreach (var c in Model.RecentChats)
+        {
+            var label = string.IsNullOrWhiteSpace(c.DisplayName) ? c.Identifier : c.DisplayName;
+            var searchText = $"{label} {c.Identifier} {c.Preview}".ToLowerInvariant();
+            <li class="list-group-item d-flex justify-content-between align-items-center gap-2 sb-people-row" data-people-search="@searchText">
+                <span class="d-flex align-items-center gap-2">
+                    @if (!string.IsNullOrEmpty(c.AvatarUrl)) { <img src="@c.AvatarUrl" alt="" width="32" height="32" class="rounded-circle" /> }
+                    <span>
+                        <span class="fw-semibold">@label</span>
+                        <span class="small text-muted d-block">@c.Preview · @c.LastAt.ToString("dd/MM HH:mm")</span>
+                    </span>
+                </span>
+                <a class="btn btn-sm btn-primary" asp-action="Chat" asp-route-with="@c.Id">@L["PeopleChat"]</a>
+            </li>
+        }
+    </ul>
+}
+
+<div class="card mb-3">
+    <div class="card-header">@L["FriendAddByIdentifier"]</div>
+    <form asp-action="AddFriend" method="post" class="card-body row g-2">
+        <div class="col-md-8">
+            <input class="form-control" name="identifier" placeholder="@L["FriendIdentifierPlaceholder"]" required autocomplete="off" />
+        </div>
+        <div class="col-md-4"><button type="submit" class="btn btn-primary w-100">@L["FriendSendRequest"]</button></div>
+    </form>
+</div>
+
+@if (Model.Suggested.Count > 0)
+{
+    <h2 class="h6 mb-2">@L["PeopleSuggested"]</h2>
+    <div class="row g-2 mb-4" id="sb-people-suggested">
+        @foreach (var p in Model.Suggested)
+        {
+            var name = string.IsNullOrWhiteSpace(p.DisplayName) ? p.Identifier : p.DisplayName;
+            var searchText = $"{name} {p.Identifier} {p.HomeDistrict} {p.Role}".ToLowerInvariant();
+            <div class="col-12 col-md-6 sb-people-row" data-people-search="@searchText">
+                <div class="card h-100">
+                    <div class="card-body d-flex align-items-center gap-2">
+                        @if (!string.IsNullOrEmpty(p.AvatarUrl))
+                        {
+                            <img src="@p.AvatarUrl" alt="" width="40" height="40" class="rounded-circle" />
+                        }
+                        <div class="flex-grow-1">
+                            <div class="fw-semibold">@name</div>
+                            <div class="small text-muted">@p.Role @(p.IsNearby ? "· nearby" : "")</div>
+                        </div>
+                        @{ ViewData["ButtonClass"] = "btn-outline-primary"; }
+                        <partial name="_FriendActions" model="p" />
+                        <a class="btn btn-sm btn-primary" asp-action="Chat" asp-route-with="@p.Id">@L["PeopleChat"]</a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+<h2 class="h6 mb-2">@L["PeopleDirectory"]</h2>
+<ul class="list-group mb-4" id="sb-people-directory">
+    @foreach (var p in Model.Directory)
+    {
+        var name = string.IsNullOrWhiteSpace(p.DisplayName) ? p.Identifier : p.DisplayName;
+        var searchText = $"{name} {p.Identifier} {p.HomeDistrict} {p.Role}".ToLowerInvariant();
+        <li class="list-group-item d-flex justify-content-between align-items-center gap-2 sb-people-row" data-people-search="@searchText">
+            <span class="d-flex align-items-center gap-2">
+                @if (!string.IsNullOrEmpty(p.AvatarUrl)) { <img src="@p.AvatarUrl" alt="" width="32" height="32" class="rounded-circle" /> }
+                <span>
+                    <span class="fw-semibold">@name</span>
+                    <span class="small text-muted d-block">@p.Role · @p.HomeDistrict</span>
+                </span>
+            </span>
+            <span class="d-flex gap-1 align-items-center">
+                <partial name="_FriendActions" model="p" />
+                <a class="btn btn-sm btn-outline-primary" asp-action="Chat" asp-route-with="@p.Id">@L["PeopleChat"]</a>
+            </span>
+        </li>
+    }
+</ul>
+
+<h2 class="h6 mb-2">@L["PeopleFriendsList"]</h2>
+<ul class="list-group" id="sb-people-friends">
+    @foreach (var f in Model.Friends)
+    {
+        var fname = string.IsNullOrEmpty(f.DisplayName) ? f.Identifier : f.DisplayName;
+        var searchText = $"{fname} {f.Identifier}".ToLowerInvariant();
+        <li class="list-group-item d-flex justify-content-between align-items-center sb-people-row" data-people-search="@searchText">
+            <span class="d-flex align-items-center gap-2">
+                @if (!string.IsNullOrEmpty(f.AvatarUrl)) { <img src="@f.AvatarUrl" alt="" width="32" height="32" class="rounded-circle" /> }
+                @fname
+            </span>
+            <span class="d-flex gap-1">
+                <a class="btn btn-sm btn-primary" asp-action="Chat" asp-route-with="@f.Id">@L["PeopleChat"]</a>
+                <form asp-action="Unfriend" method="post" data-confirm="@L["ConfirmUnfriend"]">
+                    <input type="hidden" name="userId" value="@f.Id" />
+                    <button type="submit" class="btn btn-sm btn-outline-danger">@L["FriendUnfriend"]</button>
+                </form>
+            </span>
+        </li>
+    }
+</ul>
+
+@section Scripts {
+    <script>
+        (function () {
+            var input = document.getElementById('sb-people-search');
+            if (!input) return;
+            var hint = document.getElementById('sb-people-search-hint');
+            var rows = Array.prototype.slice.call(document.querySelectorAll('.sb-people-row'));
+            function run() {
+                var q = (input.value || '').trim().toLowerCase();
+                var shown = 0;
+                rows.forEach(function (row) {
+                    var hay = (row.getAttribute('data-people-search') || '').toLowerCase();
+                    var ok = !q || hay.indexOf(q) >= 0;
+                    row.hidden = !ok;
+                    if (ok) shown++;
+                });
+                if (hint) hint.hidden = !q || shown > 0;
+            }
+            input.addEventListener('input', run);
+            input.addEventListener('search', run);
+        })();
+    </script>
+}

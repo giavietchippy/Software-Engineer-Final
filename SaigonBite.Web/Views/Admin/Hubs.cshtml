@@ -1,0 +1,67 @@
+@model IReadOnlyList<HubAdminDto>
+@{
+    ViewData["Title"] = "Hubs";
+    var districts = ViewBag.Districts as IReadOnlyList<DistrictOption> ?? Array.Empty<DistrictOption>();
+}
+<div class="sb-page-head"><h1>Hub management</h1></div>
+<partial name="_StaffToast" />
+<div class="card mb-4">
+    <div class="card-header">Register hub</div>
+    <div class="card-body">
+        <form asp-action="CreateHub" method="post" class="row g-2">
+            <div class="col-md-4"><input class="form-control" name="Name" placeholder="Name" required /></div>
+            <div class="col-md-2"><input class="form-control" name="Capacity" type="number" value="10" min="1" required /></div>
+            <div class="col-md-3">
+                <select class="form-select" name="PrimaryDistrict" required>
+                    <option value="">— District —</option>
+                    @foreach (var d in districts)
+                    {
+                        <option value="@d.Value">@L[d.LabelKey]</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3 form-check pt-2"><input class="form-check-input" type="checkbox" name="AutoAcceptOrders" value="true" /><label class="form-check-label">Auto-accept</label></div>
+            <div class="col-12"><input class="form-control" name="Tagline" placeholder="Tagline" /></div>
+            <div class="col-12"><textarea class="form-control" name="Description" rows="2" placeholder="Description"></textarea></div>
+            <div class="col-12"><button type="submit" class="btn btn-primary">Create</button></div>
+        </form>
+    </div>
+</div>
+@foreach (var hub in Model)
+{
+    <div class="card mb-3">
+        <div class="card-body">
+            <div class="d-flex flex-wrap align-items-start gap-3 mb-3">
+                <partial name="_HubThumb" model="(hub.ImageUrl, hub.Id, 96)" />
+                <form asp-action="UploadHubImage" method="post" enctype="multipart/form-data" class="flex-grow-1 row g-2 align-items-end">
+                    <input type="hidden" name="id" value="@hub.Id" />
+                    <div class="col-12 col-md-8">
+                        <label class="form-label small mb-0">@L["HubKitchenPhoto"]</label>
+                        <input class="form-control form-control-sm" name="image" type="file" accept="image/jpeg,image/png,image/webp,image/gif" required />
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <button type="submit" class="btn btn-outline-primary btn-sm w-100">@L["HubUploadPhoto"]</button>
+                    </div>
+                </form>
+            </div>
+            <form asp-action="UpdateHub" method="post" class="row g-2">
+                <input type="hidden" name="id" value="@hub.Id" />
+                <div class="col-md-4"><input class="form-control" name="Name" value="@hub.Name" required /></div>
+                <div class="col-md-2"><input class="form-control" name="Capacity" type="number" value="@hub.Capacity" min="1" /></div>
+                <div class="col-md-3">
+                    <select class="form-select" name="PrimaryDistrict" required>
+                        <option value="">— District —</option>
+                        @foreach (var d in districts)
+                        {
+                            <option value="@d.Value" selected="@(string.Equals(hub.PrimaryDistrict, d.Value, StringComparison.OrdinalIgnoreCase) ? "selected" : null)">@L[d.LabelKey]</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3 form-check pt-2"><input class="form-check-input" type="checkbox" name="AutoAcceptOrders" value="true" @(hub.AutoAcceptOrders ? "checked" : null) /><label class="form-check-label">Auto-accept</label></div>
+                <div class="col-12"><input class="form-control" name="Tagline" value="@hub.Tagline" /></div>
+                <div class="col-12"><textarea class="form-control" name="Description" rows="2">@hub.Description</textarea></div>
+                <div class="col-12"><button type="submit" class="btn btn-primary btn-sm">Save</button></div>
+            </form>
+        </div>
+    </div>
+}

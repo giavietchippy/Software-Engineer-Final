@@ -1,0 +1,47 @@
+@using SaigonBite.Web.Services
+@model PersonDto
+@{
+    var btnClass = ViewData["ButtonClass"] as string ?? "btn-outline-secondary";
+}
+@switch (Model.LinkStatus)
+{
+    case FriendLinkStatus.Friend:
+        <span class="sb-pill sb-pill-ok small me-1">@L["FriendLabel"]</span>
+        <form asp-controller="Social" asp-action="Unfriend" method="post" class="d-inline" data-confirm="@L["ConfirmUnfriend"]">
+            <input type="hidden" name="userId" value="@Model.Id" />
+            <button type="submit" class="btn btn-sm btn-outline-danger">@L["FriendUnfriend"]</button>
+        </form>
+        break;
+    case FriendLinkStatus.OutgoingPending:
+        @if (Model.PendingRequestId is { } outId)
+        {
+            <form asp-controller="Social" asp-action="CancelFriendRequest" method="post" class="d-inline">
+                <input type="hidden" name="requestId" value="@outId" />
+                <button type="submit" class="btn btn-sm @btnClass">@L["FriendPending"]</button>
+            </form>
+        }
+        else
+        {
+            <span class="sb-pill small">@L["FriendPending"]</span>
+        }
+        break;
+    case FriendLinkStatus.IncomingPending:
+        @if (Model.PendingRequestId is { } inId)
+        {
+            <form asp-controller="Social" asp-action="AcceptFriend" method="post" class="d-inline me-1">
+                <input type="hidden" name="requestId" value="@inId" />
+                <button type="submit" class="btn btn-sm btn-primary">@L["FriendAccept"]</button>
+            </form>
+            <form asp-controller="Social" asp-action="DeclineFriend" method="post" class="d-inline">
+                <input type="hidden" name="requestId" value="@inId" />
+                <button type="submit" class="btn btn-sm btn-outline-danger">@L["FriendDecline"]</button>
+            </form>
+        }
+        break;
+    default:
+        <form asp-controller="Social" asp-action="AddFriendById" method="post" class="d-inline">
+            <input type="hidden" name="userId" value="@Model.Id" />
+            <button type="submit" class="btn btn-sm @btnClass">@L["FriendSendRequest"]</button>
+        </form>
+        break;
+}

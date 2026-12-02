@@ -1,0 +1,33 @@
+@{
+    var rank = ViewData["RatingRank"] as int?;
+    var avg = ViewData["AverageRating"] as decimal?;
+    var count = ViewData["ReviewCount"] as int? ?? 0;
+    var compact = ViewData["Compact"] as bool? == true;
+}
+<div class="sb-hub-score @(compact ? "sb-hub-score--compact" : "")" role="group" aria-label="@L["HubCustomerRating"]">
+    @if (rank is { } r)
+    {
+        <span class="sb-pill sb-pill-ok" title="@L["HubRankTitle"]">@L["HubRankLabel"] #@r</span>
+    }
+    else if (!compact)
+    {
+        <span class="sb-pill text-muted" title="@L["HubRankTitle"]">@L["HubNotRanked"]</span>
+    }
+    @if (avg is { } rating)
+    {
+        <span class="sb-pill sb-pill-accent" title="@L["HubCustomerRating"]">@rating.ToString("0.0") ★</span>
+        @if (ViewData["HubId"] is int hubId && count > 0)
+        {
+            <a class="small" asp-controller="Order" asp-action="Menu" asp-route-hubId="@hubId" asp-fragment="hub-reviews">@string.Format(L["HubReviewCount"], count)</a>
+        }
+        else
+        {
+            <span class="small text-muted">@string.Format(L["HubReviewCount"], count)</span>
+        }
+    }
+    else
+    {
+        <span class="sb-pill">★ —</span>
+        <span class="small text-muted">@L["HubNoReviewsYet"]</span>
+    }
+</div>

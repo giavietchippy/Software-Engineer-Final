@@ -62,6 +62,39 @@ namespace SaigonBite.Web.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SaigonBite.Web.Data.ChatMessage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AttachmentUrl")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("FromUserId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("SentAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ToUserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FromUserId");
+
+                    b.HasIndex("ToUserId");
+
+                    b.ToTable("ChatMessages", (string)null);
+                });
+
             modelBuilder.Entity("SaigonBite.Web.Data.Hub", b =>
                 {
                     b.Property<int>("Id")
@@ -70,13 +103,33 @@ namespace SaigonBite.Web.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("AutoAcceptOrders")
+                        .HasColumnType("bit");
+
                     b.Property<int>("Capacity")
                         .HasColumnType("int");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
                     b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PrimaryDistrict")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ImageUrl")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("Tagline")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
@@ -88,23 +141,38 @@ namespace SaigonBite.Web.Migrations
                         new
                         {
                             Id = 1,
+                            AutoAcceptOrders = false,
                             Capacity = 10,
+                            Description = "Central cloud kitchen for District 1.",
+                            ImageUrl = "",
                             IsDeleted = false,
-                            Name = "Hub District 1"
+                            Name = "Hub District 1",
+                            PrimaryDistrict = "District 1",
+                            Tagline = "Heart of the city"
                         },
                         new
                         {
                             Id = 2,
+                            AutoAcceptOrders = false,
                             Capacity = 10,
+                            Description = "Serving Binh Thanh and nearby districts.",
+                            ImageUrl = "",
                             IsDeleted = false,
-                            Name = "Hub Binh Thanh"
+                            Name = "Hub Binh Thanh",
+                            PrimaryDistrict = "Binh Thanh",
+                            Tagline = "Riverside flavors"
                         },
                         new
                         {
                             Id = 3,
+                            AutoAcceptOrders = false,
                             Capacity = 10,
+                            Description = "Fast delivery across Thu Duc.",
+                            ImageUrl = "",
                             IsDeleted = false,
-                            Name = "Hub Thu Duc"
+                            Name = "Hub Thu Duc",
+                            PrimaryDistrict = "Thu Duc",
+                            Tagline = "Eastern hub"
                         });
                 });
 
@@ -157,6 +225,204 @@ namespace SaigonBite.Web.Migrations
                         {
                             HubId = 3,
                             BrandId = 3
+                        });
+                });
+
+            modelBuilder.Entity("SaigonBite.Web.Data.HubFavorite", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("HubId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("UserId", "HubId");
+
+                    b.HasIndex("HubId");
+
+                    b.ToTable("HubFavorites", (string)null);
+                });
+
+            modelBuilder.Entity("SaigonBite.Web.Data.HubMenuStock", b =>
+                {
+                    b.Property<int>("HubId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MenuItemId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int");
+
+                    b.HasKey("HubId", "MenuItemId");
+
+                    b.HasIndex("MenuItemId");
+
+                    b.ToTable("HubMenuStocks", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            HubId = 1,
+                            MenuItemId = 1,
+                            Quantity = 50
+                        },
+                        new
+                        {
+                            HubId = 1,
+                            MenuItemId = 2,
+                            Quantity = 50
+                        },
+                        new
+                        {
+                            HubId = 1,
+                            MenuItemId = 3,
+                            Quantity = 80
+                        },
+                        new
+                        {
+                            HubId = 1,
+                            MenuItemId = 4,
+                            Quantity = 80
+                        },
+                        new
+                        {
+                            HubId = 1,
+                            MenuItemId = 5,
+                            Quantity = 40
+                        },
+                        new
+                        {
+                            HubId = 1,
+                            MenuItemId = 6,
+                            Quantity = 40
+                        },
+                        new
+                        {
+                            HubId = 2,
+                            MenuItemId = 1,
+                            Quantity = 50
+                        },
+                        new
+                        {
+                            HubId = 2,
+                            MenuItemId = 2,
+                            Quantity = 50
+                        },
+                        new
+                        {
+                            HubId = 2,
+                            MenuItemId = 3,
+                            Quantity = 80
+                        },
+                        new
+                        {
+                            HubId = 2,
+                            MenuItemId = 4,
+                            Quantity = 80
+                        },
+                        new
+                        {
+                            HubId = 3,
+                            MenuItemId = 1,
+                            Quantity = 50
+                        },
+                        new
+                        {
+                            HubId = 3,
+                            MenuItemId = 5,
+                            Quantity = 40
+                        },
+                        new
+                        {
+                            HubId = 3,
+                            MenuItemId = 6,
+                            Quantity = 40
+                        });
+                });
+
+            modelBuilder.Entity("SaigonBite.Web.Data.HubReview", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Comment")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("HubId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("OrderId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Rating")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HubId");
+
+                    b.HasIndex("OrderId")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("HubReviews", (string)null);
+                });
+
+            modelBuilder.Entity("SaigonBite.Web.Data.HubVoucherHint", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("HintText")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("HubId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("VoucherId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HubId");
+
+                    b.HasIndex("VoucherId");
+
+                    b.ToTable("HubVoucherHints", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            HintText = "Try P10 for 10% off noodles",
+                            HubId = 1,
+                            VoucherId = 1
+                        },
+                        new
+                        {
+                            Id = 2,
+                            HintText = "F60 saves 60,000 ₫ on rice bowls",
+                            HubId = 2,
+                            VoucherId = 2
                         });
                 });
 
@@ -348,6 +614,10 @@ namespace SaigonBite.Web.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<decimal>("ShipperTip")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<decimal>("SnapshotDistanceKm")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
@@ -365,6 +635,9 @@ namespace SaigonBite.Web.Migrations
                     b.Property<decimal>("Subtotal")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("SuggestedShipperId")
+                        .HasColumnType("int");
 
                     b.Property<decimal>("Total")
                         .HasPrecision(18, 2)
@@ -387,6 +660,8 @@ namespace SaigonBite.Web.Migrations
                     b.HasIndex("CustomerId");
 
                     b.HasIndex("HubId");
+
+                    b.HasIndex("SuggestedShipperId");
 
                     b.HasIndex("VoucherId");
 
@@ -506,6 +781,48 @@ namespace SaigonBite.Web.Migrations
                     b.ToTable("Payments", (string)null);
                 });
 
+            modelBuilder.Entity("SaigonBite.Web.Data.PendingOnlinePayment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Completed")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CustomerId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Method")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PayloadJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ProviderReference")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("TransactionRef")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TransactionRef")
+                        .IsUnique();
+
+                    b.ToTable("PendingOnlinePayments", (string)null);
+                });
+
             modelBuilder.Entity("SaigonBite.Web.Data.PendingRegistration", b =>
                 {
                     b.Property<int>("Id")
@@ -552,48 +869,6 @@ namespace SaigonBite.Web.Migrations
                     b.ToTable("PendingRegistrations", (string)null);
                 });
 
-            modelBuilder.Entity("SaigonBite.Web.Data.PendingOnlinePayment", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<bool>("Completed")
-                        .HasColumnType("bit");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int>("CustomerId")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("ExpiresAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int>("Method")
-                        .HasColumnType("int");
-
-                    b.Property<string>("PayloadJson")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("ProviderReference")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("TransactionRef")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(450)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("TransactionRef")
-                        .IsUnique();
-
-                    b.ToTable("PendingOnlinePayments", (string)null);
-                });
-
             modelBuilder.Entity("SaigonBite.Web.Data.ShipperAssignment", b =>
                 {
                     b.Property<int>("Id")
@@ -621,6 +896,88 @@ namespace SaigonBite.Web.Migrations
                     b.HasIndex("ShipperId");
 
                     b.ToTable("ShipperAssignments", (string)null);
+                });
+
+            modelBuilder.Entity("SaigonBite.Web.Data.ShipperReview", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Comment")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("OrderId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Rating")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ShipperId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrderId")
+                        .IsUnique();
+
+                    b.HasIndex("ShipperId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("ShipperReviews");
+                });
+
+            modelBuilder.Entity("SaigonBite.Web.Data.SupportRequest", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AdminReply")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ContactIdentifier")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsClosed")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("RepliedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("SupportRequests", (string)null);
                 });
 
             modelBuilder.Entity("SaigonBite.Web.Data.SystemSetting", b =>
@@ -714,6 +1071,26 @@ namespace SaigonBite.Web.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("AddressLine")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("AvatarUrl")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("DeactivationReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("HomeDistrict")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<int?>("HubId")
                         .HasColumnType("int");
 
@@ -734,6 +1111,9 @@ namespace SaigonBite.Web.Migrations
                     b.Property<int>("Role")
                         .HasColumnType("int");
 
+                    b.Property<int>("ShipperAvailability")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("HubId");
@@ -747,78 +1127,148 @@ namespace SaigonBite.Web.Migrations
                         new
                         {
                             Id = 1,
+                            AddressLine = "",
+                            AvatarUrl = "",
+                            DisplayName = "",
+                            HomeDistrict = "",
                             Identifier = "admin",
                             IsActive = true,
                             IsDeleted = false,
                             PasswordHash = "!SEED-PENDING!",
-                            Role = 4
+                            Role = 4,
+                            ShipperAvailability = 0
                         },
                         new
                         {
                             Id = 2,
+                            AddressLine = "",
+                            AvatarUrl = "",
+                            DisplayName = "",
+                            HomeDistrict = "",
                             HubId = 1,
                             Identifier = "kitchen-d1",
                             IsActive = true,
                             IsDeleted = false,
                             PasswordHash = "!SEED-PENDING!",
-                            Role = 2
+                            Role = 2,
+                            ShipperAvailability = 0
                         },
                         new
                         {
                             Id = 3,
+                            AddressLine = "",
+                            AvatarUrl = "",
+                            DisplayName = "",
+                            HomeDistrict = "",
                             HubId = 2,
                             Identifier = "kitchen-bt",
                             IsActive = true,
                             IsDeleted = false,
                             PasswordHash = "!SEED-PENDING!",
-                            Role = 2
+                            Role = 2,
+                            ShipperAvailability = 0
                         },
                         new
                         {
                             Id = 4,
+                            AddressLine = "",
+                            AvatarUrl = "",
+                            DisplayName = "",
+                            HomeDistrict = "",
                             HubId = 3,
                             Identifier = "kitchen-td",
                             IsActive = true,
                             IsDeleted = false,
                             PasswordHash = "!SEED-PENDING!",
-                            Role = 2
+                            Role = 2,
+                            ShipperAvailability = 0
                         },
                         new
                         {
                             Id = 5,
+                            AddressLine = "",
+                            AvatarUrl = "",
+                            DisplayName = "",
+                            HomeDistrict = "",
                             Identifier = "shipper1",
                             IsActive = true,
                             IsDeleted = false,
                             PasswordHash = "!SEED-PENDING!",
-                            Role = 3
+                            Role = 3,
+                            ShipperAvailability = 0
                         },
                         new
                         {
                             Id = 6,
+                            AddressLine = "",
+                            AvatarUrl = "",
+                            DisplayName = "",
+                            HomeDistrict = "",
                             Identifier = "shipper2",
                             IsActive = true,
                             IsDeleted = false,
                             PasswordHash = "!SEED-PENDING!",
-                            Role = 3
+                            Role = 3,
+                            ShipperAvailability = 0
                         },
                         new
                         {
                             Id = 7,
+                            AddressLine = "",
+                            AvatarUrl = "",
+                            DisplayName = "",
+                            HomeDistrict = "",
                             Identifier = "0912345678",
                             IsActive = true,
                             IsDeleted = false,
                             PasswordHash = "!SEED-PENDING!",
-                            Role = 0
+                            Role = 0,
+                            ShipperAvailability = 0
                         },
                         new
                         {
                             Id = 8,
+                            AddressLine = "",
+                            AvatarUrl = "",
+                            DisplayName = "",
+                            HomeDistrict = "",
                             Identifier = "A1234567",
                             IsActive = true,
                             IsDeleted = false,
                             PasswordHash = "!SEED-PENDING!",
-                            Role = 1
+                            Role = 1,
+                            ShipperAvailability = 0
                         });
+                });
+
+            modelBuilder.Entity("SaigonBite.Web.Data.UserFriend", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("FriendUserId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsAccepted")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FriendUserId");
+
+                    b.HasIndex("UserId", "FriendUserId")
+                        .IsUnique();
+
+                    b.ToTable("UserFriends", (string)null);
                 });
 
             modelBuilder.Entity("SaigonBite.Web.Data.Voucher", b =>
@@ -920,6 +1370,25 @@ namespace SaigonBite.Web.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SaigonBite.Web.Data.ChatMessage", b =>
+                {
+                    b.HasOne("SaigonBite.Web.Data.User", "FromUser")
+                        .WithMany()
+                        .HasForeignKey("FromUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SaigonBite.Web.Data.User", "ToUser")
+                        .WithMany()
+                        .HasForeignKey("ToUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("FromUser");
+
+                    b.Navigation("ToUser");
+                });
+
             modelBuilder.Entity("SaigonBite.Web.Data.HubBrand", b =>
                 {
                     b.HasOne("SaigonBite.Web.Data.Brand", "Brand")
@@ -937,6 +1406,90 @@ namespace SaigonBite.Web.Migrations
                     b.Navigation("Brand");
 
                     b.Navigation("Hub");
+                });
+
+            modelBuilder.Entity("SaigonBite.Web.Data.HubFavorite", b =>
+                {
+                    b.HasOne("SaigonBite.Web.Data.Hub", "Hub")
+                        .WithMany()
+                        .HasForeignKey("HubId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SaigonBite.Web.Data.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Hub");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("SaigonBite.Web.Data.HubMenuStock", b =>
+                {
+                    b.HasOne("SaigonBite.Web.Data.Hub", "Hub")
+                        .WithMany()
+                        .HasForeignKey("HubId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SaigonBite.Web.Data.MenuItem", "MenuItem")
+                        .WithMany()
+                        .HasForeignKey("MenuItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Hub");
+
+                    b.Navigation("MenuItem");
+                });
+
+            modelBuilder.Entity("SaigonBite.Web.Data.HubReview", b =>
+                {
+                    b.HasOne("SaigonBite.Web.Data.Hub", "Hub")
+                        .WithMany()
+                        .HasForeignKey("HubId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SaigonBite.Web.Data.Order", "Order")
+                        .WithOne()
+                        .HasForeignKey("SaigonBite.Web.Data.HubReview", "OrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SaigonBite.Web.Data.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Hub");
+
+                    b.Navigation("Order");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("SaigonBite.Web.Data.HubVoucherHint", b =>
+                {
+                    b.HasOne("SaigonBite.Web.Data.Hub", "Hub")
+                        .WithMany()
+                        .HasForeignKey("HubId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("SaigonBite.Web.Data.Voucher", "Voucher")
+                        .WithMany()
+                        .HasForeignKey("VoucherId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Hub");
+
+                    b.Navigation("Voucher");
                 });
 
             modelBuilder.Entity("SaigonBite.Web.Data.LocalCustomerProfile", b =>
@@ -980,6 +1533,11 @@ namespace SaigonBite.Web.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("SaigonBite.Web.Data.User", "SuggestedShipper")
+                        .WithMany()
+                        .HasForeignKey("SuggestedShipperId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("SaigonBite.Web.Data.Voucher", "Voucher")
                         .WithMany()
                         .HasForeignKey("VoucherId")
@@ -990,6 +1548,8 @@ namespace SaigonBite.Web.Migrations
                     b.Navigation("Customer");
 
                     b.Navigation("Hub");
+
+                    b.Navigation("SuggestedShipper");
 
                     b.Navigation("Voucher");
                 });
@@ -1062,6 +1622,43 @@ namespace SaigonBite.Web.Migrations
                     b.Navigation("Shipper");
                 });
 
+            modelBuilder.Entity("SaigonBite.Web.Data.ShipperReview", b =>
+                {
+                    b.HasOne("SaigonBite.Web.Data.Order", "Order")
+                        .WithOne()
+                        .HasForeignKey("SaigonBite.Web.Data.ShipperReview", "OrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SaigonBite.Web.Data.User", "Shipper")
+                        .WithMany()
+                        .HasForeignKey("ShipperId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SaigonBite.Web.Data.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Order");
+
+                    b.Navigation("Shipper");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("SaigonBite.Web.Data.SupportRequest", b =>
+                {
+                    b.HasOne("SaigonBite.Web.Data.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("SaigonBite.Web.Data.SystemSetting", b =>
                 {
                     b.HasOne("SaigonBite.Web.Data.User", "UpdatedByUser")
@@ -1092,6 +1689,25 @@ namespace SaigonBite.Web.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Hub");
+                });
+
+            modelBuilder.Entity("SaigonBite.Web.Data.UserFriend", b =>
+                {
+                    b.HasOne("SaigonBite.Web.Data.User", "FriendUser")
+                        .WithMany()
+                        .HasForeignKey("FriendUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SaigonBite.Web.Data.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("FriendUser");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("SaigonBite.Web.Data.Brand", b =>

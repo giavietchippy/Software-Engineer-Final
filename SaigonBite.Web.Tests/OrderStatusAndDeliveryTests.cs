@@ -382,6 +382,29 @@ public sealed class OrderStatusAndDeliveryTests : IDisposable
     }
 
     [Fact]
+    public async Task Shipper_reject_before_pickup_unassigns_and_kitchen_can_reassign()
+    {
+        var order = await SeedOrderAsync(OrderStatus.Ready);
+        Assert.True((await Delivery.AssignAsync(order.Id, 5, 1)).Accepted);
+
+        var reject = await Delivery.RejectAssignmentAsync(order.Id, 5);
+        Assert.True(reject.Accepted, reject.Error);
+        Assert.Null((await StateAsync(order.Id)).AssignedShipperId);
+
+        Assert.False((await Delivery.RejectAssignmentAsync(order.Id, 5)).Accepted);
+
+        Assert.False((await Delivery.AssignForKitchenAsync(order.Id, 2, 5, autoRandom: false)).Accepted);
+
+        Assert.True((await Delivery.AssignForKitchenAsync(order.Id, 2, 6, autoRandom: false)).Accepted);
+        Assert.Equal(6, (await StateAsync(order.Id)).AssignedShipperId);
+
+        Assert.True((await Status.ChangeStatusAsync(order.Id, OrderStatus.OutForDelivery, 6)).Accepted);
+        var ofd = await Delivery.RejectAssignmentAsync(order.Id, 6);
+        Assert.False(ofd.Accepted);
+        Assert.Equal(OrderStatus.OutForDelivery, (await StateAsync(order.Id)).Status);
+    }
+
+    [Fact]
     public async Task Shipper_cannot_deliver_an_order_assigned_to_another_shipper()
     {
         var order = await SeedOrderAsync(OrderStatus.OutForDelivery, shipperId: 5);
