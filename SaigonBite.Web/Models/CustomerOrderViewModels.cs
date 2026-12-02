@@ -30,7 +30,12 @@ public sealed class MenuViewModel
 {
     public int HubId { get; set; }
     public string HubName { get; set; } = string.Empty;
+    public HubCard Hub { get; set; } = null!;
     public IReadOnlyList<MenuBrand> Brands { get; set; } = Array.Empty<MenuBrand>();
+    public IReadOnlyList<MenuItemView> SuggestedItems { get; set; } = Array.Empty<MenuItemView>();
+    public IReadOnlyList<string> VoucherHints { get; set; } = Array.Empty<string>();
+    public IReadOnlyList<HubCustomerReview> Reviews { get; set; } = Array.Empty<HubCustomerReview>();
+    public IReadOnlyList<HubMenuOrderChoice> HubOrderChoices { get; set; } = Array.Empty<HubMenuOrderChoice>();
     public string? Error { get; set; }
 }
 
@@ -57,6 +62,9 @@ public sealed class CheckoutViewModel
     // DistanceTicket is a Data Protection token the server verifies on Preview and Place.
     public decimal DistanceKm { get; set; }
     public string DistanceTicket { get; set; } = string.Empty;
+    public int? SuggestedShipperId { get; set; }
+    public decimal ShipperTip { get; set; }
+    public IReadOnlyList<ShipperOptionDto> Shippers { get; set; } = Array.Empty<ShipperOptionDto>();
 }
 
 public sealed class TrackViewModel
@@ -64,6 +72,9 @@ public sealed class TrackViewModel
     public OrderDetailDto Detail { get; set; } = null!;
     public IReadOnlyList<OrderHistoryDto> History { get; set; } = Array.Empty<OrderHistoryDto>();
     public CustomerOrderActions Actions { get; set; } = new(false, false);
+    public bool CanReview { get; set; }
+    public bool CanReviewShipper { get; set; }
+    public bool CanTipShipper { get; set; }
     public string? Error { get; set; }
     public string? Notice { get; set; }
 }

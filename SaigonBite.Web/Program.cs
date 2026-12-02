@@ -21,8 +21,12 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container. N-04: AutoValidateAntiforgeryToken covers EVERY POST action,
 // including language toggle, cart, preview, place, edit and cancel actions.
+builder.Services.AddScoped<SuspendedAccountFilter>();
 builder.Services.AddControllersWithViews(options =>
-    options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
+{
+    options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+    options.Filters.Add<SuspendedAccountFilter>();
+});
 
 // NFR3: shared EN/VI .resx files, selected by a cookie-only request-culture provider.
 // The SDK embeds Resources/SharedResource*.resx under the marker type's full name,
@@ -55,6 +59,9 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("Customer", p => p.RequireRole(nameof(Role.Local), nameof(Role.Tourist)));
+    // Customers plus kitchen and shipper can open Help; admins use the inbox instead.
+    options.AddPolicy("HelpUser", p => p.RequireRole(
+        nameof(Role.Local), nameof(Role.Tourist), nameof(Role.KitchenStaff), nameof(Role.Shipper)));
     options.AddPolicy(nameof(Role.KitchenStaff), p => p.RequireRole(nameof(Role.KitchenStaff)));
     options.AddPolicy(nameof(Role.Shipper), p => p.RequireRole(nameof(Role.Shipper)));
     options.AddPolicy(nameof(Role.Admin), p => p.RequireRole(nameof(Role.Admin)));
@@ -97,6 +104,19 @@ builder.Services.AddScoped<AccountManagementService>();                // BR18, 
 builder.Services.AddScoped<LoginService>();                            // BR18, A-09/N-02
 builder.Services.AddScoped<DemoDataSeeder>();                          // N-01: CLI-only dev seed
 builder.Services.AddScoped<SeedUserInitializer>();                      // N-02: real hashes; env-only passwords in Production
+builder.Services.AddScoped<HubManagementService>();
+builder.Services.AddScoped<VoucherManagementService>();
+builder.Services.AddScoped<KitchenHubService>();
+builder.Services.AddScoped<HubOrderAutomationService>();
+builder.Services.AddScoped<CustomerEngagementService>();
+builder.Services.AddScoped<SupportService>();
+builder.Services.AddScoped<SocialService>();
+builder.Services.AddSingleton<AvatarUploadService>();
+builder.Services.AddSingleton<MenuImageUploadService>();
+builder.Services.AddSingleton<MenuImageResolver>();
+builder.Services.AddSingleton<HubImageUploadService>();
+builder.Services.AddSingleton<HubImageResolver>();
+builder.Services.AddSingleton<ChatUploadService>();
 
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
@@ -114,9 +134,14 @@ Console.WriteLine(paymentOpts.Mode.Equals("Live", StringComparison.OrdinalIgnore
     : "  To redirect at checkout: set Payments:Mode to Live in appsettings.Development.json");
 LanHosting.WriteStartupBanner(app.Environment.IsDevelopment(), app.Configuration, paymentOpts);
 
-// N-02: finalise seed hashes; in Production only SAIGONBITE_SEED_*_PASSWORD is used (missing = skip + warn).
+// Dev: apply pending EF migrations so LocalDB matches the model (TODO tables/columns).
+// Production still expects migrations to be applied deliberately during deploy.
 using (var scope = app.Services.CreateScope())
 {
+    var db = scope.ServiceProvider.GetRequiredService<SaigonBiteDbContext>();
+    if (app.Environment.IsDevelopment())
+        await db.Database.MigrateAsync();
+
     await scope.ServiceProvider.GetRequiredService<SeedUserInitializer>().SeedAsync();
 }
 
@@ -186,6 +211,7 @@ app.UseRequestLocalization(app.Services.GetRequiredService<IOptions<RequestLocal
 app.UseRouting();
 
 app.UseAuthentication();
+app.UseMiddleware<AccountClaimsRefreshMiddleware>();
 app.UseAuthorization();
 
 app.MapControllerRoute(

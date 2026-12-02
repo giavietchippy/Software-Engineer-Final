@@ -31,6 +31,9 @@
             "OrderCancelled" => L["OrderCancelled"].Value,
             "ItemsUpdated" => L["ItemsUpdated"].Value,
             "EditOnlyWhilePlaced" => L["EditOnlyWhilePlaced"].Value,
+            "ReviewSaved" => L["ReviewSaved"].Value,
+            "ShipperReviewSaved" => L["ShipperReviewSaved"].Value,
+            "ShipperTipSaved" => L["ShipperTipSaved"].Value,
             _ => L["Notice"].Value
         };
     }
@@ -140,10 +143,82 @@
                         <dt>@L["VoucherNote"]</dt>
                         <dd>@VoucherNoteLocalizer.Format(L, Model.Detail.VoucherNote)</dd>
                     }
+                    @if (Model.Detail.AssignedShipperId is not null)
+                    {
+                        <dt>@L["TrackShipperTip"]</dt>
+                        <dd class="tabular">@(Model.Detail.ShipperTip > 0 ? Model.Detail.ShipperTip.ToString("N0") + " ₫" : "—")</dd>
+                    }
                 </dl>
             </div>
         </div>
 
+        @if (Model.CanTipShipper)
+        {
+            <div class="card mb-3">
+                <div class="card-header">@L["TrackTipYourShipper"]</div>
+                <form asp-action="TipShipper" method="post" class="card-body row g-2">
+                    <input type="hidden" name="orderId" value="@Model.Detail.Id" />
+                    <p class="col-12 small text-muted mb-0">@L["TrackTipHint"]</p>
+                    <div class="col-12 col-sm-6">
+                        <label class="form-label" for="shipper-tip">@L["TrackTipAmount"]</label>
+                        <input class="form-control" type="number" min="0" step="1000" name="tip" id="shipper-tip" value="@Model.Detail.ShipperTip.ToString("0")" />
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-primary btn-sm">@L["TrackSaveTip"]</button>
+                    </div>
+                </form>
+            </div>
+        }
+        @if (Model.CanReviewShipper)
+        {
+            <div class="card mb-3">
+                <div class="card-header">@L["TrackRateYourShipper"]</div>
+                <form asp-action="ReviewShipper" method="post" class="card-body row g-2">
+                    <input type="hidden" name="orderId" value="@Model.Detail.Id" />
+                    @if (Model.Detail.ShipperTip > 0)
+                    {
+                        <p class="col-12 small text-muted mb-0">@L["TrackTipRecorded"] <strong class="tabular">@Model.Detail.ShipperTip.ToString("N0")&nbsp;₫</strong></p>
+                    }
+                    <div class="col-4">
+                        <label class="form-label" for="shipper-rating">@L["TrackRating"]</label>
+                        <select class="form-select" name="rating" id="shipper-rating">
+                            @for (var r = 5; r >= 1; r--)
+                            {
+                                <option value="@r">@r ★</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="shipper-comment">@L["TrackComment"]</label>
+                        <textarea class="form-control" name="comment" id="shipper-comment" rows="2" placeholder="@L["ReviewCommentPlaceholder"]"></textarea>
+                    </div>
+                    <div class="col-12"><button type="submit" class="btn btn-primary btn-sm">@L["TrackSubmitShipperReview"]</button></div>
+                </form>
+            </div>
+        }
+        @if (Model.CanReview)
+        {
+            <div class="card mb-3">
+                <div class="card-header">@L["TrackRateKitchen"]</div>
+                <form asp-action="Review" method="post" class="card-body row g-2">
+                    <input type="hidden" name="orderId" value="@Model.Detail.Id" />
+                    <div class="col-4">
+                        <label class="form-label" for="rating">@L["TrackRating"]</label>
+                        <select class="form-select" name="rating" id="rating">
+                            @for (var r = 5; r >= 1; r--)
+                            {
+                                <option value="@r">@r ★</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="comment">@L["TrackComment"]</label>
+                        <textarea class="form-control" name="comment" id="comment" rows="2" placeholder="@L["ReviewCommentPlaceholder"]"></textarea>
+                    </div>
+                    <div class="col-12"><button type="submit" class="btn btn-primary btn-sm">@L["TrackSubmitReview"]</button></div>
+                </form>
+            </div>
+        }
         @if (Model.Actions.CanEdit || Model.Actions.CanCancel)
         {
             <div class="card">

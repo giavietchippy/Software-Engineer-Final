@@ -21,7 +21,9 @@ public sealed record PlaceOrderInput(
     string RoomNumber = "",
     // Set only by the server (CheckoutDistanceService) after verifying its signed ticket.
     // Never bound from a form field. Null means "ask IDistanceService" (service-level callers).
-    decimal? DistanceKm = null);
+    decimal? DistanceKm = null,
+    int? SuggestedShipperId = null,
+    decimal ShipperTip = 0m);
 
 public sealed record PreviewResult(
     bool Accepted,
@@ -76,20 +78,22 @@ public sealed class OrderService
     private readonly CustomerCatalogService _catalog;
     private readonly IDistrictCatalog _districts;
     private readonly PendingPaymentService _pending;
+    private readonly KitchenHubService _kitchen;
+    private readonly HubOrderAutomationService? _automation;
 
     // Existing six-argument constructor is preserved for the unit tests.
     public OrderService(SaigonBiteDbContext db, PricingService pricing, PaymentContext payments,
         SettingsService settings, IClock clock, IDistanceService distance)
         : this(db, pricing, payments, settings, clock, distance,
-            new OrderReadService(db), new CustomerCatalogService(db), new DistrictCatalog(),
-            new PendingPaymentService(db, clock))
+            new OrderReadService(db), CatalogServiceFactory.Create(db), new DistrictCatalog(),
+            new PendingPaymentService(db, clock), new KitchenHubService(db), null)
     {
     }
 
     public OrderService(SaigonBiteDbContext db, PricingService pricing, PaymentContext payments,
         SettingsService settings, IClock clock, IDistanceService distance,
         OrderReadService read, CustomerCatalogService catalog, IDistrictCatalog districts,
-        PendingPaymentService pending)
+        PendingPaymentService pending, KitchenHubService kitchen, HubOrderAutomationService? automation)
     {
         _db = db;
         _pricing = pricing;
@@ -101,12 +105,23 @@ public sealed class OrderService
         _catalog = catalog;
         _districts = districts;
         _pending = pending;
+        _kitchen = kitchen;
+        _automation = automation;
     }
 
     /// <summary>FR-C1/C2/C3/C5: read-only UI data is exposed here so controllers only call this service.</summary>
     public IReadOnlyList<DistrictOption> Districts => _districts.Districts;
 
-    public Task<IReadOnlyList<HubCard>> GetHubCardsAsync() => _catalog.GetHubCardsAsync();
+    public Task<IReadOnlyList<HubCard>> GetHubCardsAsync() => GetHubCardsAsync(0);
+
+    public async Task<IReadOnlyList<HubCard>> GetHubCardsAsync(int customerId)
+    {
+        string? district = null;
+        if (customerId > 0)
+            district = await _db.Users.AsNoTracking().Where(u => u.Id == customerId).Select(u => u.HomeDistrict).SingleOrDefaultAsync();
+        var favUser = customerId > 0 ? customerId : (int?)null;
+        return await _catalog.GetHubCardsAsync(favUser, district);
+    }
 
     public Task<IReadOnlyList<MenuBrand>> GetMenuAsync(int hubId) => _catalog.GetMenuAsync(hubId);
 
@@ -265,8 +280,17 @@ public sealed class OrderService
                 RushSurcharge = price.RushSurcharge,
                 RainSurcharge = price.RainSurcharge,
                 RawTotal = price.RawTotal,
-                Total = price.Total
+                Total = price.Total,
+                SuggestedShipperId = input.SuggestedShipperId,
+                ShipperTip = input.ShipperTip < 0 ? 0 : Math.Round(input.ShipperTip, 0)
             };
+            if (input.SuggestedShipperId is { } sid)
+            {
+                var okShipper = await _db.Users.AsNoTracking()
+                    .AnyAsync(u => u.Id == sid && u.Role == Role.Shipper && u.IsActive);
+                if (!okShipper) order.SuggestedShipperId = null;
+            }
+
             _db.Orders.Add(order);
             await _db.SaveChangesAsync();
 
@@ -304,6 +328,8 @@ public sealed class OrderService
 
             await _db.SaveChangesAsync();
             await transaction.CommitAsync();
+            if (_automation is not null)
+                await _automation.TryAutoAcceptAsync(order.Id);
             return OrderOutcome.Ok(order.Id, price);
         }
         catch
@@ -365,6 +391,11 @@ public sealed class OrderService
         var lineErrors = OrderLineValidator.Validate(lineInfos);
         if (lineErrors.Count > 0)
             return new Preparation(null, PreviewResult.InvalidLines(lineErrors), null);
+
+        var stockError = await _kitchen.CheckStockForLinesAsync(hub.Id,
+            pricedLines.Select(x => (x.Item.Id, x.Quantity)).ToList());
+        if (stockError is not null)
+            return new Preparation(null, PreviewResult.Failed(stockError), null);
 
         var subtotal = pricedLines.Sum(x => x.Item.Price * x.Quantity);
         var busy = await _db.Orders.AsNoTracking().CountAsync(o =>

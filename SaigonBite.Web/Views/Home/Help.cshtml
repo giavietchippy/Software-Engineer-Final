@@ -1,0 +1,81 @@
+@using SaigonBite.Core
+@{
+    ViewData["Title"] = L["NavHelp"];
+    var loginReturn = Url.Action("Help", "Support") ?? "/Support/Help";
+}
+<div class="sb-page-head"><h1>@L["HelpGuestTitle"]</h1><p class="text-muted mb-0 small">@L["HelpGuestIntro"]</p></div>
+
+<div class="card mb-3">
+    <div class="card-header">@L["HelpGuestOrderTitle"]</div>
+    <div class="card-body">
+        <p class="mb-0">@L["HelpGuestOrderBody"]</p>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header">@L["HelpGuestAccountTitle"]</div>
+    <div class="card-body">
+        <p class="mb-0">@L["HelpGuestAccountBody"]</p>
+    </div>
+</div>
+
+<div class="card mb-3 border-warning">
+    <div class="card-header">@L["HelpGuestDeactivatedTitle"]</div>
+    <div class="card-body">
+        <p class="mb-2">@L["HelpGuestDeactivatedBody"]</p>
+        <p class="mb-3 small text-muted">@L["HelpGuestDeactivatedHint"]</p>
+        <a class="btn btn-warning" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@loginReturn">@L["NavLogin"]</a>
+    </div>
+</div>
+
+<div class="card mb-3" id="staff-account">
+    <div class="card-header">@L["HelpGuestStaffTitle"]</div>
+    <div class="card-body">
+        <p class="mb-2">@L["HelpGuestStaffBody"]</p>
+        <p class="small text-muted mb-3">@L["HelpGuestStaffNoRegister"]</p>
+        @if (ViewData["StaffRequestNotice"] != null)
+        {
+            <div class="alert alert-success" role="status">@L["HelpStaffRequestSent"]</div>
+        }
+        @if (ViewData["StaffRequestError"] != null)
+        {
+            <div class="alert alert-danger" role="alert">@ViewData["StaffRequestError"]</div>
+        }
+        <form asp-action="RequestStaffAccount" method="post">
+            <div class="mb-3">
+                <label class="form-label" for="staff-role">@L["HelpStaffRequestRole"]</label>
+                <select class="form-select" id="staff-role" name="staffRole" required>
+                    <option value="">—</option>
+                    <option value="@nameof(Role.KitchenStaff)">@L["RoleKitchenStaff"]</option>
+                    <option value="@nameof(Role.Shipper)">@L["RoleShipper"]</option>
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="staff-contact">@L["HelpStaffRequestContact"]</label>
+                <input class="form-control" id="staff-contact" name="contact" autocomplete="username" required placeholder="@L["HelpStaffRequestContactHint"]" />
+            </div>
+            <div class="mb-3" data-show-when="#staff-role=@nameof(Role.KitchenStaff)">
+                <label class="form-label" for="staff-hub">@L["HelpStaffRequestHub"]</label>
+                <input class="form-control" id="staff-hub" name="hubName" placeholder="@L["HelpStaffRequestHubHint"]" />
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="staff-message">@L["HelpStaffRequestMessage"]</label>
+                <textarea class="form-control" id="staff-message" name="message" rows="4" required minlength="10"></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">@L["HelpStaffRequestSubmit"]</button>
+        </form>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header">@L["HelpGuestSupportTitle"]</div>
+    <div class="card-body">
+        <p>@L["HelpGuestSupportBody"]</p>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-primary" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@loginReturn">@L["NavLogin"]</a>
+            <a class="btn btn-outline-primary" asp-controller="Account" asp-action="Register">@L["NavRegister"]</a>
+        </div>
+    </div>
+</div>
+
+<p class="text-muted small mb-0"><a asp-action="Privacy">@L["NavPrivacy"]</a></p>

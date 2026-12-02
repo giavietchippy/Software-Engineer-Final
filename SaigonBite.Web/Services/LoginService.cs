@@ -5,16 +5,17 @@ using SaigonBite.Web.Data;
 
 namespace SaigonBite.Web.Services;
 
-public sealed record LoginResult(bool Accepted, int? UserId, Role? Role, string? Identifier, string? Error)
+public sealed record LoginResult(
+    bool Accepted, int? UserId, Role? Role, string? Identifier, string? Error, User? User = null)
 {
-    public static LoginResult Ok(User user) => new(true, user.Id, user.Role, user.Identifier, null);
-    public static LoginResult Fail(string error) => new(false, null, null, null, error);
+    public static LoginResult Ok(User user) => new(true, user.Id, user.Role, user.Identifier, null, user);
+    public static LoginResult Fail(string error) => new(false, null, null, null, error, null);
 }
 
 /// <summary>
 /// BR18/A-09/N-02: login reads the identifier from the database (case-insensitive normalisation),
-/// refuses deactivated accounts, and verifies only ASP.NET Core random-salt hashes. A skipped
-/// Production seed account keeps its placeholder hash and simply fails login.
+/// allows suspended (inactive) accounts to sign in with Help-only access, and verifies only
+/// ASP.NET Core random-salt hashes. Removed (soft-deleted) accounts still cannot sign in.
 /// </summary>
 public sealed class LoginService
 {
@@ -29,10 +30,12 @@ public sealed class LoginService
 
     public async Task<LoginResult> LoginAsync(string? identifier, string? password)
     {
-        var normalized = AccountValidation.Normalize(identifier);
+        var trimmed = (identifier ?? string.Empty).Trim();
+        if (trimmed.Length == 0)
+            return LoginResult.Fail("Account not found or deactivated.");
         var user = await _db.Users.IgnoreQueryFilters().AsNoTracking()
-            .SingleOrDefaultAsync(u => u.Identifier == normalized);
-        if (user is null || user.IsDeleted || !user.IsActive)
+            .SingleOrDefaultAsync(u => u.Identifier.ToUpper() == trimmed.ToUpper());
+        if (user is null || user.IsDeleted)
             return LoginResult.Fail("Account not found or deactivated.");
         if (string.IsNullOrEmpty(password))
             return LoginResult.Fail("Incorrect password.");
@@ -41,8 +44,9 @@ public sealed class LoginService
             return LoginResult.Fail("Incorrect password.");
 
         var result = _hasher.VerifyHashedPassword(user, user.PasswordHash, password);
-        return result is PasswordVerificationResult.Success or PasswordVerificationResult.SuccessRehashNeeded
-            ? LoginResult.Ok(user)
-            : LoginResult.Fail("Incorrect password.");
+        if (result is not (PasswordVerificationResult.Success or PasswordVerificationResult.SuccessRehashNeeded))
+            return LoginResult.Fail("Incorrect password.");
+
+        return LoginResult.Ok(user);
     }
 }

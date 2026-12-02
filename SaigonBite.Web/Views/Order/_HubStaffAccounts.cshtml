@@ -1,0 +1,35 @@
+@model HubCard
+@if (Model.KitchenAccounts is { Count: > 0 } accounts)
+{
+    <div class="sb-hub-account" aria-label="@L["HubAccountTitle"]">
+        <span class="small text-muted d-block mb-1">@L["HubAccountTitle"]</span>
+        <ul class="list-unstyled mb-0 d-flex flex-column gap-2">
+            @foreach (var a in accounts)
+            {
+                <li class="d-flex align-items-center gap-2">
+                    @if (!string.IsNullOrWhiteSpace(a.AvatarUrl))
+                    {
+                        <img src="@a.AvatarUrl" alt="" width="36" height="36" class="rounded-circle sb-user-avatar" />
+                    }
+                    else
+                    {
+                        <span class="sb-hub-account-ico rounded-circle" aria-hidden="true">
+                            <partial name="_Scene" model='"kitchen"' />
+                        </span>
+                    }
+                    <span>
+                        <span class="fw-semibold d-block">@a.DisplayName</span>
+                        @if (!string.Equals(a.DisplayName, a.Identifier, StringComparison.OrdinalIgnoreCase))
+                        {
+                            <span class="small text-muted">@a.Identifier</span>
+                        }
+                    </span>
+                </li>
+            }
+        </ul>
+    </div>
+}
+else if (ViewData["ShowAccountFallback"] as bool? == true)
+{
+    <p class="small text-muted mb-0">@L["HubNoAccount"]</p>
+}

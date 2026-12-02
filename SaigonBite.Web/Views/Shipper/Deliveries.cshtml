@@ -17,6 +17,20 @@
 
 <partial name="_StaffToast" />
 
+<div class="card mb-4">
+    <div class="card-body d-flex flex-wrap gap-2 align-items-center">
+        <span class="fw-semibold me-1">@L["ShipperYourAvailability"]</span>
+        @foreach (ShipperAvailability state in Enum.GetValues<ShipperAvailability>())
+        {
+            var isCurrent = Model.Availability == state;
+            <form asp-action="SetAvailability" method="post" class="d-inline">
+                <input type="hidden" name="availability" value="@state" />
+                <button type="submit" class="btn btn-sm @(isCurrent ? "btn-primary" : "btn-outline-secondary")">@CatalogLocalization.ShipperAvailability(L, state)</button>
+            </form>
+        }
+    </div>
+</div>
+
 <h2 class="sb-sec-title">@L["ShipperActive"]</h2>
 @if (active.Count == 0)
 {
@@ -75,15 +89,24 @@ else
                         }
                         else
                         {
-                            <p class="text-muted small">@L["ShipperPaidOnline"] · <span class="tabular">@order.Total.ToString("N0")&nbsp;₫</span></p>
+                            <div class="sb-collect is-done">
+                                <small>@L["ShipperPaidOnline"]</small>
+                                <strong class="tabular">@order.Total.ToString("N0")&nbsp;₫</strong>
+                            </div>
                         }
 
                         @if (order.Status == OrderStatus.Ready)
                         {
-                            <form asp-action="Pickup" method="post">
-                                <input type="hidden" name="id" value="@order.Id" />
-                                <button type="submit" class="btn btn-primary">@L["ShipperPickup"]</button>
-                            </form>
+                            <div class="d-flex flex-wrap gap-2 align-items-start">
+                                <form asp-action="Pickup" method="post">
+                                    <input type="hidden" name="id" value="@order.Id" />
+                                    <button type="submit" class="btn btn-primary">@L["ShipperPickup"]</button>
+                                </form>
+                                <form asp-action="Reject" method="post" data-confirm="@L["ConfirmRejectAssignment"]">
+                                    <input type="hidden" name="id" value="@order.Id" />
+                                    <button type="submit" class="btn btn-outline-danger">@L["ShipperReject"]</button>
+                                </form>
+                            </div>
                         }
                         else
                         {

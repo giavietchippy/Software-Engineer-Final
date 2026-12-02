@@ -1,19 +1,23 @@
 @model IReadOnlyList<AccountDto>
 @{
     ViewData["Title"] = L["AccountsTitle"];
-    var search = Context.Request.Query["search"].ToString();
+    var search = ViewBag.Search as string ?? Context.Request.Query["search"].ToString();
+    var hubs = ViewBag.Hubs as IReadOnlyList<HubAdminDto> ?? Array.Empty<HubAdminDto>();
+    var hubNames = hubs.Where(h => !h.IsDeleted).ToDictionary(h => h.Id, h => h.Name);
+    static bool IsStaff(Role role) => role is Role.KitchenStaff or Role.Shipper or Role.Admin;
 }
 
 <div class="sb-page-head">
     <div>
-        <h1>@L["AccountsTitle"]</h1>
-        <p>@Model.Count @L["AccountsCount"]</p>
+        <h1>@L["AdminAccountsTitle"]</h1>
+        <p class="text-muted mb-0 small">@L["AdminAccountsIntro"]</p>
+        <p class="mt-1">@Model.Count @L["AccountsCount"]</p>
     </div>
 </div>
 
-@if (TempData["Notice"] != null)
+@if (ViewData["Notice"] is string notice && !string.IsNullOrEmpty(notice))
 {
-    <div class="alert alert-info" role="status">@TempData["Notice"]</div>
+    <div class="alert alert-info" role="status">@L[notice]</div>
 }
 
 <form asp-action="Accounts" method="get" class="row g-2 mb-3">
@@ -30,7 +34,7 @@
 
 <div class="sb-table-wrap mb-4">
     <div class="table-responsive">
-        <table class="table table-hover align-middle" data-paginate="10" data-prev-label="@L["Previous"]" data-next-label="@L["Next"]">
+        <table class="table table-striped align-middle sb-accounts-table" data-paginate="10" data-prev-label="@L["Previous"]" data-next-label="@L["Next"]">
             <thead>
                 <tr>
                     <th>Id</th>
@@ -38,7 +42,7 @@
                     <th>@L["Identifier"]</th>
                     <th>@L["AccountHub"]</th>
                     <th>@L["AccountStatus"]</th>
-                    <th class="text-end"><span class="visually-hidden">@L["AccountAction"]</span></th>
+                    <th class="text-end">@L["AccountAction"]</th>
                 </tr>
             </thead>
             <tbody>
@@ -49,11 +53,21 @@
                 @foreach (var account in Model)
                 {
                     var active = !account.IsDeleted && account.IsActive;
-                    <tr>
+                    var staff = IsStaff(account.Role);
+                    <tr id="account-@account.Id" data-account-id="@account.Id">
                         <td class="tabular">@account.Id</td>
                         <td><span class="sb-pill">@L["Role" + account.Role]</span></td>
                         <td class="fw-semibold sb-wrap">@account.Identifier</td>
-                        <td>@(account.HubId?.ToString() ?? "–")</td>
+                        <td>
+                            @if (account.HubId is int hubId && hubNames.TryGetValue(hubId, out var hubName))
+                            {
+                                <span>#@hubId — @hubName</span>
+                            }
+                            else
+                            {
+                                <span>–</span>
+                            }
+                        </td>
                         <td>
                             @if (active)
                             {
@@ -62,15 +76,114 @@
                             else
                             {
                                 <span class="sb-pill sb-pill-bad">@L["AccountInactive"]</span>
+                                @if (!account.IsDeleted && !string.IsNullOrWhiteSpace(account.DeactivationReason))
+                                {
+                                    <p class="small text-muted mb-0 mt-1 sb-wrap" title="@account.DeactivationReason">@L["DeactivateReasonLabel"]: @account.DeactivationReason</p>
+                                }
                             }
                         </td>
                         <td class="text-end">
                             @if (active)
                             {
-                                <form asp-action="Deactivate" method="post" class="d-inline" data-confirm="@L["ConfirmDeactivate"]">
-                                    <input type="hidden" name="id" value="@account.Id" />
-                                    <button class="btn btn-sm btn-outline-danger" type="submit">@L["Deactivate"]</button>
-                                </form>
+                                <div class="d-inline-flex flex-wrap gap-1 justify-content-end">
+                                    @if (staff)
+                                    {
+                                        <details class="sb-rowmenu d-inline-block text-start">
+                                            <summary class="btn btn-sm btn-outline-primary">@L["ConfigureAccount"]</summary>
+                                            <div class="sb-rowmenu-body" style="min-width: 16rem;">
+                                                <form asp-action="UpdateStaff" method="post" class="row g-2" autocomplete="off">
+                                                    <input type="text" name="_ignore" class="visually-hidden" tabindex="-1" autocomplete="username" aria-hidden="true" />
+                                                    <input type="hidden" name="id" value="@account.Id" />
+                                                    <input type="hidden" name="returnSearch" value="@search" />
+                                                    <div class="col-12">
+                                                        <label class="form-label small">@L["AccountRole"]</label>
+                                                        <select class="form-select form-select-sm" name="role">
+                                                            @if (account.Role == Role.KitchenStaff)
+                                                            {
+                                                                <option value="@((int)Role.KitchenStaff)" selected>@L["RoleKitchenStaff"]</option>
+                                                            }
+                                                            else
+                                                            {
+                                                                <option value="@((int)Role.KitchenStaff)">@L["RoleKitchenStaff"]</option>
+                                                            }
+                                                            @if (account.Role == Role.Shipper)
+                                                            {
+                                                                <option value="@((int)Role.Shipper)" selected>@L["RoleShipper"]</option>
+                                                            }
+                                                            else
+                                                            {
+                                                                <option value="@((int)Role.Shipper)">@L["RoleShipper"]</option>
+                                                            }
+                                                            @if (account.Role == Role.Admin)
+                                                            {
+                                                                <option value="@((int)Role.Admin)" selected>@L["RoleAdmin"]</option>
+                                                            }
+                                                            else
+                                                            {
+                                                                <option value="@((int)Role.Admin)">@L["RoleAdmin"]</option>
+                                                            }
+                                                        </select>
+                                                    </div>
+                                                    <div class="col-12">
+                                                        <label class="form-label small">@L["Identifier"]</label>
+                                                        <input class="form-control form-control-sm" name="identifier" value="@account.Identifier" required
+                                                               autocomplete="off" autocorrect="off" spellcheck="false" data-1p-ignore="true" />
+                                                    </div>
+                                                    <div class="col-12">
+                                                        <label class="form-label small">@L["NewPasswordOptional"]</label>
+                                                        <input class="form-control form-control-sm" name="password" type="password" autocomplete="new-password" />
+                                                    </div>
+                                                    <div class="col-12">
+                                                        <label class="form-label small">@L["HubIdKitchen"]</label>
+                                                        <select class="form-select form-select-sm" name="hubId">
+                                                            @if (account.HubId is null)
+                                                            {
+                                                                <option value="" selected>—</option>
+                                                            }
+                                                            else
+                                                            {
+                                                                <option value="">—</option>
+                                                            }
+                                                            @foreach (var hub in hubs.Where(h => !h.IsDeleted))
+                                                            {
+                                                                @if (account.HubId == hub.Id)
+                                                                {
+                                                                    <option value="@hub.Id" selected>#@hub.Id — @hub.Name</option>
+                                                                }
+                                                                else
+                                                                {
+                                                                    <option value="@hub.Id">#@hub.Id — @hub.Name</option>
+                                                                }
+                                                            }
+                                                        </select>
+                                                    </div>
+                                                    <div class="col-12">
+                                                        <button type="submit" class="btn btn-sm btn-primary w-100">@L["SaveAccountSettings"]</button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </details>
+                                    }
+                                    <details class="sb-rowmenu d-inline-block text-start">
+                                        <summary class="btn btn-sm btn-outline-secondary">@L["Deactivate"]</summary>
+                                        <div class="sb-rowmenu-body" style="min-width: 16rem;">
+                                            <form asp-action="Deactivate" method="post" class="row g-2">
+                                                <input type="hidden" name="id" value="@account.Id" />
+                                                <div class="col-12">
+                                                    <label class="form-label small" for="deact-reason-@account.Id">@L["DeactivateReasonLabel"]</label>
+                                                    <textarea class="form-control form-control-sm" id="deact-reason-@account.Id" name="reason" rows="3" required minlength="3" maxlength="500" placeholder="@L["DeactivateReasonPlaceholder"]"></textarea>
+                                                </div>
+                                                <div class="col-12">
+                                                    <button type="submit" class="btn btn-sm btn-outline-secondary w-100">@L["DeactivateConfirm"]</button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </details>
+                                    <form asp-action="RemoveAccount" method="post" class="d-inline" data-confirm="@L["ConfirmRemoveAccount"]">
+                                        <input type="hidden" name="id" value="@account.Id" />
+                                        <button class="btn btn-sm btn-outline-danger" type="submit">@L["RemoveAccount"]</button>
+                                    </form>
+                                </div>
                             }
                             else
                             {
@@ -93,25 +206,55 @@
         <form asp-action="CreateStaff" method="post" class="row g-3">
             <div class="col-12 col-md-3">
                 <label class="form-label" for="Role">@L["AccountRole"]</label>
-                <select class="form-select" id="Role" name="Role">
-                    <option value="@Role.KitchenStaff">@L["RoleKitchenStaff"]</option>
-                    <option value="@Role.Shipper">@L["RoleShipper"]</option>
-                    <option value="@Role.Admin">@L["RoleAdmin"]</option>
+                <select class="form-select" id="Role" name="role">
+                    <option value="@((int)Role.KitchenStaff)">@L["RoleKitchenStaff"]</option>
+                    <option value="@((int)Role.Shipper)">@L["RoleShipper"]</option>
+                    <option value="@((int)Role.Admin)">@L["RoleAdmin"]</option>
                 </select>
             </div>
             <div class="col-12 col-md-3">
                 <label class="form-label" for="Identifier">@L["Identifier"]</label>
-                <input class="form-control" id="Identifier" name="Identifier" autocomplete="off" />
+                <input class="form-control" id="Identifier" name="identifier" autocomplete="off" />
             </div>
             <div class="col-12 col-md-3">
                 <label class="form-label" for="Password">@L["PasswordMin"]</label>
-                <input class="form-control" id="Password" name="Password" type="password" autocomplete="new-password" />
+                <input class="form-control" id="Password" name="password" type="password" autocomplete="new-password" />
             </div>
             <div class="col-12 col-md-3" data-show-when="#Role=KitchenStaff">
                 <label class="form-label" for="HubId">@L["HubIdKitchen"]</label>
-                <input class="form-control" id="HubId" name="HubId" type="number" min="1" />
+                <select class="form-select" id="HubId" name="hubId">
+                    <option value="">—</option>
+                    @foreach (var hub in hubs.Where(h => !h.IsDeleted))
+                    {
+                        <option value="@hub.Id">#@hub.Id — @hub.Name</option>
+                    }
+                </select>
             </div>
             <div class="col-12"><button class="btn btn-primary" type="submit">@L["CreateButton"]</button></div>
         </form>
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var hub = document.getElementById('HubId');
+            var role = document.getElementById('Role');
+            var idInput = document.getElementById('Identifier');
+            if (!hub || !idInput) return;
+            async function suggest() {
+                if (role && role.value !== '@((int)Role.KitchenStaff)') return;
+                var hubId = hub.value;
+                if (!hubId) return;
+                try {
+                    var res = await fetch('@Url.Action("NextKitchenIdentifier", "Admin")?hubId=' + encodeURIComponent(hubId));
+                    if (!res.ok) return;
+                    var data = await res.json();
+                    if (data && data.identifier) idInput.value = data.identifier;
+                } catch (e) { /* ignore */ }
+            }
+            hub.addEventListener('change', suggest);
+            if (role) role.addEventListener('change', function () { if (role.value === '@((int)Role.KitchenStaff)') suggest(); });
+        })();
+    </script>
+}

@@ -4,10 +4,11 @@
     var controller = (ViewContext.RouteData.Values["controller"] as string ?? string.Empty);
     var action = (ViewContext.RouteData.Values["action"] as string ?? string.Empty);
     var signedIn = User.Identity?.IsAuthenticated == true;
-    var isCustomer = signedIn && (User.IsInRole("Local") || User.IsInRole("Tourist"));
-    var isAdmin = signedIn && User.IsInRole("Admin");
-    var isKitchen = signedIn && User.IsInRole("KitchenStaff");
-    var isShipper = signedIn && User.IsInRole("Shipper");
+    var isSuspendedOnly = signedIn && AccountClaims.IsSuspendedOnly(User);
+    var isCustomer = signedIn && !isSuspendedOnly && (User.IsInRole("Local") || User.IsInRole("Tourist"));
+    var isAdmin = signedIn && !isSuspendedOnly && User.IsInRole("Admin");
+    var isKitchen = signedIn && !isSuspendedOnly && User.IsInRole("KitchenStaff");
+    var isShipper = signedIn && !isSuspendedOnly && User.IsInRole("Shipper");
     var adminShell = isAdmin && controller == "Admin";
     var lang = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
 
@@ -17,10 +18,15 @@
         controller == c && (a is null || action == a) ? "page" : null;
 
     // Mobile bottom tab bar (replaces the hamburger menu below 576px).
-    var tabs = new List<(string Label, string Url, string Icon, bool Active)>
+    var tabs = new List<(string Label, string Url, string Icon, bool Active)>();
+    if (isSuspendedOnly)
     {
-        ("NavHome", Url.Action("Index", "Home") ?? "/", "home", controller == "Home" && action == "Index")
-    };
+        tabs.Add(("NavHelp", Url.Action("Help", "Support") ?? "/", "help", controller == "Support" && action == "Help"));
+    }
+    else
+    {
+        tabs.Add(("NavHome", Url.Action("Index", "Home") ?? "/", "home", controller == "Home" && action == "Index"));
+    }
     if (isCustomer)
     {
         tabs.Add(("NavOrder", Url.Action("Hubs", "Order") ?? "/", "order", controller == "Order" && action != "MyOrders" && action != "Track" && action != "Edit"));
@@ -28,8 +34,9 @@
     }
     else if (isAdmin)
     {
-        tabs.Add(("NavDashboard", Url.Action("Dashboard", "Admin") ?? "/", "dash", controller == "Admin" && action != "Orders"));
+        tabs.Add(("NavDashboard", Url.Action("Dashboard", "Admin") ?? "/", "dash", controller == "Admin" && action == "Dashboard"));
         tabs.Add(("NavAdminOrders", Url.Action("Orders", "Admin") ?? "/", "orders", controller == "Admin" && action == "Orders"));
+        tabs.Add(("NavSettings", Url.Action("Settings", "Admin") ?? "/", "user", controller == "Admin" && action == "Settings"));
     }
     else if (isKitchen)
     {
@@ -39,11 +46,15 @@
     {
         tabs.Add(("NavDeliveries", Url.Action("Deliveries", "Shipper") ?? "/", "orders", controller == "Shipper"));
     }
-    if (signedIn)
+    if (signedIn && !isAdmin && !isSuspendedOnly)
+    {
+        tabs.Add(("NavPeople", Url.Action("People", "Social") ?? "/", "user", controller == "Social"));
+    }
+    if (signedIn && !isSuspendedOnly)
     {
         tabs.Add(("NavProfile", Url.Action("Profile", "Account") ?? "/", "user", controller == "Account" && action == "Profile"));
     }
-    else
+    else if (!signedIn)
     {
         tabs.Add(("NavLogin", Url.Action("Login", "Account") ?? "/", "user", controller == "Account" && action == "Login"));
         tabs.Add(("NavRegister", Url.Action("Register", "Account") ?? "/", "plus", controller == "Account" && action == "Register"));
@@ -68,9 +79,11 @@
         ? $"{apkScheme}://{Context.Request.Host}{Url.Content("~/install/app")}"
         : string.Empty;
     var isAndroidUa = Context.Request.Headers.UserAgent.ToString().Contains("Android", StringComparison.OrdinalIgnoreCase);
+    var panelName = signedIn ? AccountClaims.PanelName(User) : string.Empty;
+    var avatarPath = signedIn ? AccountClaims.AvatarPath(User) : null;
 }
 <!DOCTYPE html>
-<html lang="@lang" class="@(pwaApkInstall && isAndroidUa ? "sb-android-apk" : null)">
+<html lang="@lang" class="@(pwaApkInstall && isAndroidUa ? "sb-android-apk" : null)" data-sb-theme="">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -87,6 +100,7 @@
     @* Progressive enhancement: motion styles only apply when this class is set. If site.js fails to
        start within 3 s the failsafe class shows everything again, so content is never stuck hidden. *@
     <script>document.documentElement.classList.add('js');setTimeout(function(){if(!window.__sbMotionReady)document.documentElement.classList.add('sb-no-motion');},3000);</script>
+    <script>try{var _t=localStorage.getItem('sb-theme');if(_t==='dark'||_t==='light')document.documentElement.setAttribute('data-sb-theme',_t);}catch(e){}</script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/SaigonBite.Web.styles.css" asp-append-version="true" />
@@ -110,7 +124,14 @@
     <header class="sb-header">
         <nav class="navbar navbar-expand-sm sb-nav">
             <div class="container-fluid px-3 px-md-4">
-                <a class="sb-brand" asp-area="" asp-controller="Home" asp-action="Index">Saigon<span class="sb-brand-mark">Bite</span></a>
+                @if (isSuspendedOnly)
+                {
+                    <a class="sb-brand" asp-controller="Support" asp-action="Help">Saigon<span class="sb-brand-mark">Bite</span></a>
+                }
+                else
+                {
+                    <a class="sb-brand" asp-area="" asp-controller="Home" asp-action="Index">Saigon<span class="sb-brand-mark">Bite</span></a>
+                }
                 <div class="sb-mobile-tools d-sm-none">
                     <div class="sb-lang" role="group" aria-label="@L["Language"]">
                         <form asp-controller="Localization" asp-action="Set" method="post">
@@ -124,6 +145,7 @@
                             <button type="submit" aria-current="@(lang == "vi" ? "true" : "false")">@L["Vietnamese"]</button>
                         </form>
                     </div>
+                    <partial name="_ThemeToggle" />
                     @if (signedIn)
                     {
                         <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
@@ -137,9 +159,18 @@
                 </button>
                 <div class="navbar-collapse collapse justify-content-between" id="sb-nav-links">
                     <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link @Active("Home", "Index")" aria-current="@(Current("Home", "Index"))" asp-controller="Home" asp-action="Index">@L["NavHome"]</a>
-                        </li>
+                        @if (isSuspendedOnly)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link @Active("Support", "Help")" aria-current="@(Current("Support", "Help"))" asp-controller="Support" asp-action="Help">@L["NavHelp"]</a>
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link @Active("Home", "Index")" aria-current="@(Current("Home", "Index"))" asp-controller="Home" asp-action="Index">@L["NavHome"]</a>
+                            </li>
+                        }
                         @if (isCustomer)
                         {
                             <li class="nav-item">
@@ -167,15 +198,21 @@
                                 <a class="nav-link @Active("Shipper")" asp-controller="Shipper" asp-action="Deliveries">@L["NavDeliveries"]</a>
                             </li>
                         }
-                        @if (signedIn)
+                        @if (signedIn && !isAdmin)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link @Active("Social", "People")" asp-controller="Social" asp-action="People">@L["NavPeople"]</a>
+                            </li>
+                        }
+                        @if (signedIn && !isSuspendedOnly)
                         {
                             <li class="nav-item">
                                 <a class="nav-link @Active("Account", "Profile")" asp-controller="Account" asp-action="Profile">@L["NavProfile"]</a>
                             </li>
                         }
                     </ul>
-                    <ul class="navbar-nav align-items-sm-center gap-sm-3 pb-2 pb-sm-0">
-                        <li class="nav-item">
+                    <ul class="navbar-nav align-items-sm-center gap-sm-2 pb-2 pb-sm-0">
+                        <li class="nav-item d-flex align-items-center gap-2">
                             <div class="sb-lang" role="group" aria-label="@L["Language"]">
                                 <form asp-controller="Localization" asp-action="Set" method="post">
                                     <input type="hidden" name="culture" value="en" />
@@ -188,11 +225,16 @@
                                     <button type="submit" aria-current="@(lang == "vi" ? "true" : "false")">@L["Vietnamese"]</button>
                                 </form>
                             </div>
+                            <partial name="_ThemeToggle" />
                         </li>
                         @if (signedIn)
                         {
                             <li class="nav-item d-flex align-items-center gap-2 mt-2 mt-sm-0">
-                                <span class="sb-user">@User.Identity!.Name</span>
+                                @if (!string.IsNullOrEmpty(avatarPath))
+                                {
+                                    <img src="@avatarPath" alt="" class="rounded-circle sb-user-avatar" width="28" height="28" />
+                                }
+                                <span class="sb-user sb-user-panel" title="@User.Identity!.Name">@panelName</span>
                                 <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
                                     <button type="submit" class="sb-logout">@L["NavLogout"]</button>
                                 </form>
@@ -241,9 +283,12 @@
                     <aside class="sb-side" aria-label="@L["NavAdmin"]">
                         <p class="sb-side-title">@L["NavAdmin"]</p>
                         <a class="@Active("Admin", "Dashboard")" aria-current="@(Current("Admin", "Dashboard"))" asp-controller="Admin" asp-action="Dashboard">@L["NavDashboard"]</a>
-                        <a class="@Active("Admin", "Accounts")" aria-current="@(Current("Admin", "Accounts"))" asp-controller="Admin" asp-action="Accounts">@L["NavAccounts"]</a>
+                        <a class="@Active("Admin", "Accounts")" aria-current="@(Current("Admin", "Accounts"))" asp-controller="Admin" asp-action="Accounts">@L["NavAdminAccountsSettings"]</a>
                         <a class="@Active("Admin", "Orders")" aria-current="@(Current("Admin", "Orders"))" asp-controller="Admin" asp-action="Orders">@L["NavAdminOrders"]</a>
                         <a class="@Active("Admin", "Settings")" aria-current="@(Current("Admin", "Settings"))" asp-controller="Admin" asp-action="Settings">@L["NavSettings"]</a>
+                        <a class="@Active("Admin", "Hubs")" asp-controller="Admin" asp-action="Hubs">@L["NavAdminHubManagement"]</a>
+                        <a class="@Active("Admin", "Vouchers")" asp-controller="Admin" asp-action="Vouchers">@L["NavAdminVoucherSettings"]</a>
+                        <a class="@Active("Admin", "Support")" asp-controller="Admin" asp-action="Support">@L["NavAdminSupportRequests"]</a>
                     </aside>
                     <div>@RenderBody()</div>
                 </div>
@@ -258,7 +303,20 @@
     <footer class="sb-footer">
         <div class="container-xl px-3 px-md-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
             <span><span class="sb-footer-brand">Saigon<span class="sb-brand-mark">Bite</span></span> <span class="sb-footer-sep" aria-hidden="true">·</span> @L["Footer"]</span>
-            <a asp-area="" asp-controller="Home" asp-action="Privacy">@L["NavPrivacy"]</a>
+            <span class="d-flex flex-wrap gap-3 align-items-center">
+                <a asp-area="" asp-controller="Home" asp-action="Privacy">@L["NavPrivacy"]</a>
+                @if (!isAdmin)
+                {
+                    if (signedIn)
+                    {
+                        <a asp-controller="Support" asp-action="Help">@L["NavHelp"]</a>
+                    }
+                    else
+                    {
+                        <a asp-controller="Home" asp-action="Help">@L["NavHelp"]</a>
+                    }
+                }
+            </span>
         </div>
     </footer>
 

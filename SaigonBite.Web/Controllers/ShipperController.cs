@@ -1,7 +1,9 @@
 using System.Security.Claims;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SaigonBite.Core;
+using SaigonBite.Web.Data;
 using SaigonBite.Web.Models;
 using SaigonBite.Web.Services;
 
@@ -14,27 +16,57 @@ public sealed class ShipperController : Controller
     private readonly StaffOrderReadService _read;
     private readonly OrderStatusService _status;
     private readonly ShipperAssignmentService _assignments;
+    private readonly SaigonBiteDbContext _db;
 
-    public ShipperController(StaffOrderReadService read, OrderStatusService status, ShipperAssignmentService assignments)
+    public ShipperController(StaffOrderReadService read, OrderStatusService status, ShipperAssignmentService assignments,
+        SaigonBiteDbContext db)
     {
         _read = read;
         _status = status;
         _assignments = assignments;
+        _db = db;
     }
 
     [HttpGet]
-    public async Task<IActionResult> Deliveries() =>
-        View(new ShipperViewModel
+    public async Task<IActionResult> Deliveries()
+    {
+        var state = await _db.Users.AsNoTracking()
+            .Where(u => u.Id == CurrentUserId())
+            .Select(u => u.ShipperAvailability)
+            .SingleAsync();
+        return View(new ShipperViewModel
         {
             Orders = await _read.GetShipperOrdersAsync(CurrentUserId()),
-            OutForDeliveryLimit = ShipperAssignmentService.MaxOutForDelivery
+            OutForDeliveryLimit = ShipperAssignmentService.MaxOutForDelivery,
+            Availability = state
         });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> SetAvailability(ShipperAvailability availability)
+    {
+        var user = await _db.Users.SingleOrDefaultAsync(u => u.Id == CurrentUserId() && u.IsActive);
+        if (user is null || user.Role != Role.Shipper) return Forbid();
+        user.ShipperAvailability = availability;
+        await _db.SaveChangesAsync();
+        TempData["Toast"] = "ShipperAvailabilityUpdated";
+        TempData["ToastType"] = "success";
+        return RedirectToAction(nameof(Deliveries));
+    }
 
     [HttpPost]
     public async Task<IActionResult> Pickup(int id)
     {
         var result = await _status.ChangeStatusAsync(id, OrderStatus.OutForDelivery, CurrentUserId());
         Notify(result.Accepted, "ShipperPickedUp", result.Error);
+        return RedirectToAction(nameof(Deliveries));
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Reject(int id)
+    {
+        var result = await _assignments.RejectAssignmentAsync(id, CurrentUserId());
+        Notify(result.Accepted, "ShipperRejected", result.Error);
         return RedirectToAction(nameof(Deliveries));
     }
 

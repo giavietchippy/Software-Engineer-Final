@@ -1,0 +1,44 @@
+@model IReadOnlyList<SupportDto>
+@{ ViewData["Title"] = L["NavHelp"]; }
+<div class="sb-page-head"><h1>@L["HelpSignedInSupportTitle"]</h1></div>
+@if (AccountClaims.IsSuspendedOnly(User))
+{
+    <div class="alert alert-warning" role="status">
+        @L["LoginDeactivatedIntro"]
+        @{
+            var reason = AccountClaims.DeactivationReason(User);
+        }
+        @if (!string.IsNullOrWhiteSpace(reason))
+        {
+            <p class="mb-0 mt-2 small"><strong>@L["DeactivateReasonLabel"]:</strong> @reason</p>
+        }
+        else
+        {
+            <p class="mb-0 mt-2 small">@L["LoginDeactivatedNoReason"]</p>
+        }
+    </div>
+}
+@if (ViewData["SupportNotice"] != null)
+{
+    <div class="alert alert-success" role="status">@L["HelpDeactivatedSupportSent"]</div>
+}
+@if (ViewData["Error"] != null)
+{
+    <div class="alert alert-danger">@ViewData["Error"]</div>
+}
+<div class="card">
+    <div class="card-body">
+        <form asp-action="Help" method="post">
+            <div class="mb-3">
+                <label class="form-label" for="subject">@L["HelpSupportSubject"]</label>
+                <input class="form-control" id="subject" name="subject" required />
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="body">@L["HelpSupportMessage"]</label>
+                <textarea class="form-control" id="body" name="body" rows="5" required></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">@L["HelpDeactivatedSupportSend"]</button>
+        </form>
+    </div>
+</div>
+<partial name="_SupportMessageList" model="Model" />

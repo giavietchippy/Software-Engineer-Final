@@ -85,9 +85,11 @@
   });
 
   window.addEventListener('pageshow', function (e) {
-    if (!e.persisted) return;
-    document.querySelectorAll('form').forEach(function (f) { delete f.dataset.submitting; delete f.dataset.confirmed; });
-    document.querySelectorAll('.is-busy').forEach(function (b) { b.classList.remove('is-busy'); });
+    if (e.persisted) {
+      document.querySelectorAll('form').forEach(function (f) { delete f.dataset.submitting; delete f.dataset.confirmed; });
+      document.querySelectorAll('.is-busy').forEach(function (b) { b.classList.remove('is-busy'); });
+      initDataImages(checkout || document);
+    }
   });
 
   // ---------- Quantity steppers and the menu summary bar ----------
@@ -249,34 +251,56 @@
     return (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\u0111/g, 'd')
       .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   }
-  document.querySelectorAll('[data-img-base]').forEach(function (box) {
-    var isLogo = box.classList.contains('sb-paylogo');
-    var exts = isLogo ? ['svg', 'png', 'webp', 'jpg', 'jpeg'] : ['jpg', 'jpeg', 'png', 'webp'];
-    var bases = [box.dataset.imgBase];
-    if (box.dataset.imgName) {
-      // Same folder, named after the dish (for example pho-bo.jpg) as an alternative to the Id.
-      bases.push(box.dataset.imgBase.replace(/[^\/]+$/, '') + slug(box.dataset.imgName));
+  function initDataImages(root) {
+    var boxes = [];
+    if (!root || root === document) boxes = Array.prototype.slice.call(document.querySelectorAll('[data-img-base]'));
+    else {
+      if (root.matches && root.matches('[data-img-base]')) boxes.push(root);
+      if (root.querySelectorAll) boxes = boxes.concat(Array.prototype.slice.call(root.querySelectorAll('[data-img-base]')));
     }
-    var candidates = [];
-    bases.forEach(function (base) { exts.forEach(function (x) { candidates.push(base + '.' + x); }); });
-    var i = 0;
-    function tryNext() {
-      if (i >= candidates.length) return;
-      var img = new Image();
-      img.alt = '';
-      // No loading=lazy here: this image is not in the page yet, so a lazy image would never start loading.
-      img.onload = function () {
-        box.querySelectorAll('svg').forEach(function (n) { n.remove(); });
-        box.appendChild(img);
-        box.classList.add('has-img');
-        var host = box.closest('.sb-banner, .sb-cover');
-        if (host) host.classList.add('has-photo');
-      };
-      img.onerror = tryNext;
-      img.src = candidates[i++];
-    }
-    tryNext();
-  });
+    boxes.forEach(function (box) {
+      if (box.dataset.imgLoading === '1') return;
+      if (box.classList.contains('has-img') && box.querySelector('img')) return;
+      var kept = box.querySelector('img[src]');
+      if (kept) {
+        var src = kept.getAttribute('src') || '';
+        if (src.indexOf('/uploads/') === 0) {
+          box.classList.add('has-img');
+          return;
+        }
+      }
+      box.dataset.imgLoading = '1';
+      box.querySelectorAll('img').forEach(function (n) { n.remove(); });
+      box.classList.remove('has-img');
+      var isLogo = box.classList.contains('sb-paylogo');
+      var exts = isLogo ? ['svg', 'png', 'webp', 'jpg', 'jpeg'] : ['jpg', 'jpeg', 'png', 'webp'];
+      var bases = [box.dataset.imgBase];
+      if (box.dataset.imgName) {
+        bases.push(box.dataset.imgBase.replace(/[^\/]+$/, '') + slug(box.dataset.imgName));
+      }
+      var candidates = [];
+      bases.forEach(function (base) { exts.forEach(function (x) { candidates.push(base + '.' + x); }); });
+      var i = 0;
+      function done() { delete box.dataset.imgLoading; }
+      function tryNext() {
+        if (i >= candidates.length) { done(); return; }
+        var img = new Image();
+        img.alt = '';
+        img.onload = function () {
+          box.querySelectorAll('svg').forEach(function (n) { n.remove(); });
+          box.appendChild(img);
+          box.classList.add('has-img');
+          var host = box.closest('.sb-banner, .sb-cover');
+          if (host) host.classList.add('has-photo');
+          done();
+        };
+        img.onerror = tryNext;
+        img.src = candidates[i++];
+      }
+      tryNext();
+    });
+  }
+  initDataImages();
 
   // ---------- Menu: category chips, search and sort ----------
   var menuRows = Array.prototype.slice.call(document.querySelectorAll('[data-item-row]'));
@@ -497,7 +521,11 @@
 
     var newPay = doc.querySelector('.sb-co-pay');
     var curPay = checkout.querySelector('.sb-co-pay');
-    if (newPay && curPay) curPay.innerHTML = newPay.innerHTML;
+    if (newPay && curPay) {
+      curPay.innerHTML = newPay.innerHTML;
+      initDataImages(curPay);
+      applyCheckoutDraft();
+    }
 
     var newPlaceTotal = doc.querySelector('.sb-placebar .sb-placetotal strong');
     var curPlaceTotal = document.querySelector('.sb-placebar .sb-placetotal strong');
@@ -662,13 +690,21 @@
     }
     var chip = document.querySelector('[data-deliver-to]');
     if (chip) {
+      var textEl = chip.querySelector('[data-deliver-to-text]');
+      var account = (chip.dataset.accountDistrict || '').trim();
       try {
         var saved = localStorage.getItem(KEY);
-        if (saved) {
-          chip.querySelector('[data-deliver-to-text]').textContent = saved;
+        var label = (saved && saved.length ? saved : account);
+        if (label && textEl) {
+          textEl.textContent = label;
           chip.hidden = false;
         }
-      } catch (e) { /* ignore */ }
+      } catch (e) {
+        if (account && textEl) {
+          textEl.textContent = account;
+          chip.hidden = false;
+        }
+      }
     }
   })();
 
@@ -993,7 +1029,61 @@
   function progStart() { if (!progress) return; progress.classList.remove('is-done'); void progress.offsetWidth; progress.classList.add('is-active'); }
   function progDone() { if (!progress) return; progress.classList.remove('is-active'); progress.classList.add('is-done'); }
 
+  function headerScrollOffset() {
+    var hdr = document.querySelector('.sb-header');
+    var off = hdr ? hdr.getBoundingClientRect().height : 56;
+    var tab = document.querySelector('.sb-tabbar');
+    if (tab && window.matchMedia && window.matchMedia('(max-width: 575.98px)').matches) {
+      off += tab.getBoundingClientRect().height;
+    }
+    return off + 12;
+  }
+
+  function scrollToFragmentTarget(align) {
+    var hash = location.hash;
+    if (!hash || hash.length < 2) return;
+    var id = decodeURIComponent(hash.slice(1));
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.removeAttribute('data-reveal');
+    el.classList.remove('is-in');
+    el.style.opacity = '1';
+    el.style.transform = 'none';
+    var top = el.getBoundingClientRect().top + window.pageYOffset - headerScrollOffset();
+    window.scrollTo({ top: Math.max(0, top), behavior: align || (reduced ? 'auto' : 'instant') });
+  }
+
+  function initFragmentScroll() {
+    if (!location.hash) return;
+    try { history.scrollRestoration = 'manual'; } catch (e) { /* ignore */ }
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () { scrollToFragmentTarget('auto'); });
+    });
+    window.addEventListener('hashchange', function () {
+      scrollToFragmentTarget(reduced ? 'auto' : 'smooth');
+    });
+  }
+
+  function initFilePick() {
+    document.querySelectorAll('.sb-file-pick-input').forEach(function (input) {
+      var wrap = input.closest('.sb-file-pick');
+      if (!wrap) return;
+      var nameEl = wrap.querySelector('.sb-file-pick-name');
+      if (!nameEl) return;
+      var empty = nameEl.getAttribute('data-empty') || '';
+      function sync() {
+        var f = input.files && input.files[0];
+        nameEl.textContent = f ? f.name : empty;
+      }
+      input.addEventListener('change', sync);
+      sync();
+    });
+  }
+
   function boot() {
+    initFragmentScroll();
+    initFilePick();
+
     var header = document.querySelector('.sb-header');
     if (header) {
       var onScroll = function () { header.classList.toggle('is-scrolled', window.scrollY > 8); };
@@ -1231,7 +1321,35 @@
     }, 12000);
   }
 
+  function initThemeToggle() {
+    var key = 'sb-theme';
+    var html = document.documentElement;
+    var saved = localStorage.getItem(key);
+    if (saved === 'dark' || saved === 'light') html.setAttribute('data-sb-theme', saved);
+    var btns = document.querySelectorAll('.sb-theme-toggle');
+    if (!btns.length) return;
+    function sync() {
+      var dark = html.getAttribute('data-sb-theme') === 'dark';
+      btns.forEach(function (btn) {
+        btn.setAttribute('aria-pressed', dark ? 'true' : 'false');
+        var sun = btn.querySelector('.sb-theme-sun');
+        var moon = btn.querySelector('.sb-theme-moon');
+        if (sun) sun.hidden = !!dark;
+        if (moon) moon.hidden = !dark;
+      });
+    }
+    sync();
+    btns.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var next = html.getAttribute('data-sb-theme') === 'dark' ? 'light' : 'dark';
+        html.setAttribute('data-sb-theme', next);
+        localStorage.setItem(key, next);
+        sync();
+      });
+    });
+  }
+
   window.__sbMotionReady = true; // mark early so the head failsafe does not fire while we start
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { safe(boot); });
-  else safe(boot);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { safe(boot); safe(initThemeToggle); });
+  else { safe(boot); safe(initThemeToggle); }
 })();

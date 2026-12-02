@@ -1,0 +1,30 @@
+@model IReadOnlyList<SupportDto>
+@if (Model.Count > 0)
+{
+    <section class="mt-4" aria-label="@L["HelpSupportYourMessages"]">
+        <h2 class="h6 mb-3">@L["HelpSupportYourMessages"]</h2>
+        @foreach (var req in Model)
+        {
+            <div class="card mb-3 @(req.IsClosed ? "opacity-90" : "")">
+                <div class="card-header d-flex flex-wrap justify-content-between gap-2 py-2">
+                    <strong class="small">@req.Subject</strong>
+                    <span class="small text-muted">@req.CreatedAt.ToString("dd/MM/yyyy HH:mm")</span>
+                </div>
+                <div class="card-body py-3">
+                    <p class="mb-0 small">@req.Body</p>
+                    @if (!string.IsNullOrWhiteSpace(req.AdminReply))
+                    {
+                        <div class="sb-support-reply mt-3" role="note">
+                            <p class="sb-support-reply-label mb-1">@L["HelpSupportAdminReply"]</p>
+                            <p class="mb-0">@req.AdminReply</p>
+                        </div>
+                    }
+                    else if (!req.IsClosed)
+                    {
+                        <p class="small text-muted mb-0 mt-2">@L["HelpSupportAwaitingReply"]</p>
+                    }
+                </div>
+            </div>
+        }
+    </section>
+}

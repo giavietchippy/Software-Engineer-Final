@@ -1,0 +1,59 @@
+@model IReadOnlyList<HubMenuOrderChoice>
+@using SaigonBite.Core
+@{
+    var hubId = ViewData["HubId"] as int? ?? 0;
+    var err = ViewData["MenuReviewError"] as string;
+    var defaultId = Model.FirstOrDefault(o => o.CanReview)?.OrderId
+        ?? Model.FirstOrDefault(o => o.Status == OrderStatus.Delivered)?.OrderId
+        ?? Model.FirstOrDefault()?.OrderId;
+}
+<div class="mt-3 pt-3 border-top" id="hub-review-write">
+    <h3 class="h6 mb-2">@L["ReviewRateKitchen"]</h3>
+    @if (!string.IsNullOrWhiteSpace(err))
+    {
+        <div class="alert alert-danger py-2 small">@err</div>
+    }
+    @if (Model.Count == 0)
+    {
+        <p class="small text-muted mb-2">@L["ReviewPlaceOrderFirst"]</p>
+        <a class="btn btn-sm btn-outline-primary" asp-action="Hubs">@L["NavOrder"]</a>
+    }
+    else
+    {
+        <form asp-action="Review" method="post" class="row g-2">
+            <input type="hidden" name="hubId" value="@hubId" />
+            <div class="col-12">
+                <label class="form-label small" for="menu-review-order">@L["ReviewYourOrderAtKitchen"]</label>
+                <select class="form-select form-select-sm" name="orderId" id="menu-review-order" required>
+                    @foreach (var o in Model)
+                    {
+                        var tag = o.AlreadyReviewed ? L["ReviewOrderTagReviewed"].Value
+                            : o.Status != OrderStatus.Delivered ? " · " + L["Status" + o.Status].Value
+                            : L["ReviewOrderTagReady"].Value;
+                        <option value="@o.OrderId" selected="@(o.OrderId == defaultId ? "selected" : null)">
+                            #@o.OrderId · @o.PlacedAt.ToString("dd/MM/yyyy HH:mm")@tag
+                        </option>
+                    }
+                </select>
+                <p class="small text-muted mb-0 mt-1">@L["ReviewOnlyDelivered"]</p>
+            </div>
+            <div class="col-sm-4 col-6">
+                <label class="form-label small" for="menu-hub-rating">@L["TrackRating"]</label>
+                <select class="form-select form-select-sm" name="rating" id="menu-hub-rating">
+                    @for (var r = 5; r >= 1; r--)
+                    {
+                        <option value="@r">@r ★</option>
+                    }
+                </select>
+            </div>
+            <div class="col-12">
+                <label class="form-label small" for="menu-hub-comment">@L["TrackComment"]</label>
+                <textarea class="form-control form-control-sm" name="comment" id="menu-hub-comment" rows="2" placeholder="@L["ReviewCommentPlaceholder"]"></textarea>
+            </div>
+            <div class="col-12 d-flex flex-wrap gap-2 align-items-center">
+                <button type="submit" class="btn btn-primary btn-sm">@L["TrackSubmitReview"]</button>
+                <a class="btn btn-sm btn-outline-secondary" asp-action="MyOrders">@L["NavMyOrders"]</a>
+            </div>
+        </form>
+    }
+</div>

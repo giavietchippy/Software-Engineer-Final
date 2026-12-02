@@ -5,14 +5,29 @@
 }
 
 <section class="sb-cover">
-    <div class="sb-cover-media" data-img-base="/images/hubs/@Model.HubId" aria-hidden="true">
-        <partial name="_Scene" model='"kitchen"' />
+    <div class="sb-cover-media @(string.IsNullOrEmpty(Model.Hub.ImageUrl) ? "" : "has-img has-photo")" data-img-base="/images/hubs/@Model.HubId" aria-hidden="true">
+        @if (!string.IsNullOrEmpty(Model.Hub.ImageUrl))
+        {
+            <img src="@Url.Content(Model.Hub.ImageUrl)" alt="" loading="lazy" />
+        }
+        else
+        {
+            <partial name="_Scene" model='"kitchen"' />
+        }
     </div>
     <div class="sb-cover-shade" aria-hidden="true"></div>
     <a asp-controller="Order" asp-action="Hubs" class="sb-cover-back" aria-label="@L["MenuBack"]">&lsaquo;<span class="d-none d-sm-inline"> @L["MenuBack"]</span></a>
     <div class="sb-cover-text">
         <h1>@CatalogLocalization.Hub(L, Model.HubId, Model.HubName)</h1>
-        <p>@L["MenuFor"] <strong>@CatalogLocalization.Hub(L, Model.HubId, Model.HubName)</strong></p>
+        <p class="mb-1">@L["MenuFor"] <strong>@CatalogLocalization.Hub(L, Model.HubId, Model.HubName)</strong></p>
+        @{
+            ViewData["RatingRank"] = Model.Hub.RatingRank;
+            ViewData["AverageRating"] = Model.Hub.AverageRating;
+            ViewData["ReviewCount"] = Model.Hub.ReviewCount;
+            ViewData["Compact"] = true;
+            ViewData["HubId"] = Model.HubId;
+        }
+        <partial name="_HubRateRank" />
         @* Shown by site.js once /Order/HubLoads answers; nothing is invented before that. *@
         <div class="sb-cover-load" data-menu-load="@Model.HubId" data-loads-url="@Url.Action("HubLoads", "Order")" hidden>
             <span class="sb-cover-loadlabel">@L["HubMenuBusy"]: <strong data-hub-count></strong></span>
@@ -21,6 +36,30 @@
     </div>
 </section>
 
+@{
+    ViewData["ShowAccountFallback"] = true;
+}
+<partial name="_HubStaffAccounts" model="Model.Hub" />
+
+@{
+    ViewData["TotalReviewCount"] = Model.Hub.ReviewCount;
+    ViewData["HubId"] = Model.HubId;
+    ViewData["HubOrderChoices"] = Model.HubOrderChoices;
+    if (!string.IsNullOrWhiteSpace(Model.Error))
+    {
+        ViewData["MenuReviewError"] = Model.Error;
+    }
+}
+<partial name="_HubReviewsSection" model="Model.Reviews" />
+
+@if (Model.VoucherHints.Any())
+{
+    <div class="alert alert-info">@L["MenuVoucherHintsTitle"] @string.Join(" · ", Model.VoucherHints)</div>
+}
+@if (Model.SuggestedItems.Any())
+{
+    <p class="small text-muted">@L["MenuPreviouslyOrdered"] @string.Join(", ", Model.SuggestedItems.Select(i => CatalogLocalization.MenuItem(L, i.Id, i.Name)))</p>
+}
 @if (itemCount == 0)
 {
     <div class="alert alert-warning" role="alert">@L["MenuEmpty"]</div>
@@ -55,18 +94,30 @@ else
                 </header>
                 @foreach (var item in brand.Items)
                 {
+                    var stockMax = item.StockQuantity is { } sq and > 0 ? Math.Min(sq, 20) : 20;
                     <div class="sb-item" data-item-row data-cat="@item.Category" data-name="@CatalogLocalization.MenuItem(L, item.Id, item.Name)" data-price="@item.Price.ToString(System.Globalization.CultureInfo.InvariantCulture)">
-                        <div class="sb-photo" data-img-base="/images/menu/@item.Id" data-img-name="@item.Name">
-                            <partial name="_FoodArt" model="item.Category" />
+                        <div class="sb-photo @(string.IsNullOrEmpty(item.ImageUrl) ? "" : "has-img")" data-img-base="/images/menu/@item.Id" data-img-name="@item.Name">
+                            @if (!string.IsNullOrEmpty(item.ImageUrl))
+                            {
+                                <img src="@Url.Content(item.ImageUrl)" alt="" loading="lazy" decoding="async" />
+                            }
+                            else
+                            {
+                                <partial name="_FoodArt" model="item.Category" />
+                            }
                         </div>
                         <div class="sb-item-info">
                             <div class="sb-item-name">@CatalogLocalization.MenuItem(L, item.Id, item.Name)</div>
                             <div class="sb-item-cat">@L["Category" + item.Category]</div>
+                            @if (item.StockQuantity is { } left)
+                            {
+                                <div class="small text-muted">@L["MenuStockLeft", left]</div>
+                            }
                         </div>
                         <div class="sb-price">@item.Price.ToString("N0")&nbsp;₫</div>
                         <div class="sb-stepper">
                             <button type="button" data-step="-1" aria-label="− @item.Name">−</button>
-                            <input type="number" min="0" max="20" step="1" name="quantities" value="0"
+                            <input type="number" min="0" max="@stockMax" step="1" name="quantities" value="0"
                                    data-price="@item.Price.ToString(System.Globalization.CultureInfo.InvariantCulture)"
                                    inputmode="numeric"
                                    aria-label="@L["Quantity"] - @item.Name" />

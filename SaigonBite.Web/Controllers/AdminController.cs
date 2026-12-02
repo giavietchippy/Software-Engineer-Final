@@ -42,22 +42,89 @@ public sealed partial class AdminController : Controller
             .Select(h => new { h.HubId, h.HubName, h.CurrentLoad }));
 
     [HttpGet]
-    public async Task<IActionResult> Accounts(string? search = null) =>
-        View(await _accounts.ListAsync(search));
+    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+    public async Task<IActionResult> Accounts([FromServices] HubManagementService hubs, string? search = null) =>
+        await RenderAccountsAsync(hubs, search, TempData["Notice"] as string);
+
+    private async Task<IActionResult> RenderAccountsAsync(
+        HubManagementService hubs, string? search, string? notice)
+    {
+        ViewBag.Hubs = await hubs.ListAsync();
+        ViewBag.Search = search ?? string.Empty;
+        if (!string.IsNullOrEmpty(notice))
+            ViewData["Notice"] = notice;
+        Response.Headers.CacheControl = "no-store";
+        return View("Accounts", await _accounts.ListAsync(search));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> NextKitchenIdentifier(int hubId)
+    {
+        var identifier = await _accounts.SuggestKitchenIdentifierAsync(hubId);
+        return Json(new { identifier });
+    }
 
     [HttpPost]
-    public async Task<IActionResult> CreateStaff(StaffAccountInput model)
+    public async Task<IActionResult> CreateStaff(
+        [FromForm] Role role,
+        [FromForm] string identifier,
+        [FromForm] string? password,
+        [FromForm] int? hubId)
     {
+        if (hubId is 0 or < 0) hubId = null;
+        var model = new StaffAccountInput(role, identifier ?? string.Empty, password ?? string.Empty, hubId);
         var result = await _accounts.CreateStaffAsync(model, CurrentUserId());
         TempData["Notice"] = result.Accepted ? "Account created." : result.Error;
         return RedirectToAction(nameof(Accounts));
     }
 
     [HttpPost]
-    public async Task<IActionResult> Deactivate(int id)
+    public async Task<IActionResult> UpdateStaff(
+        int id,
+        [FromForm] Role role,
+        [FromForm] string identifier,
+        [FromForm] string? password,
+        [FromForm] int? hubId,
+        [FromForm] string? returnSearch)
     {
-        var result = await _accounts.DeactivateAsync(id, CurrentUserId());
+        if (hubId is 0 or < 0) hubId = null;
+        var model = new StaffAccountInput(role, identifier ?? string.Empty, password ?? string.Empty, hubId);
+        var result = await _accounts.UpdateAsync(id, model, CurrentUserId());
+        if (!result.Accepted)
+        {
+            TempData["Notice"] = result.Error;
+            return RedirectToAction(nameof(Accounts), new { search = returnSearch });
+        }
+
+        TempData["Notice"] = "AdminAccountSettingsSaved";
+        return RedirectToAction(nameof(Accounts), new { search = returnSearch });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Deactivate(int id, string reason)
+    {
+        if (id == CurrentUserId())
+        {
+            TempData["Notice"] = "You cannot deactivate your own account while signed in.";
+            return RedirectToAction(nameof(Accounts));
+        }
+
+        var result = await _accounts.SuspendAsync(id, CurrentUserId(), reason);
         TempData["Notice"] = result.Accepted ? "Account deactivated." : result.Error;
+        return RedirectToAction(nameof(Accounts));
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> RemoveAccount(int id)
+    {
+        if (id == CurrentUserId())
+        {
+            TempData["Notice"] = "You cannot remove your own account while signed in.";
+            return RedirectToAction(nameof(Accounts));
+        }
+
+        var result = await _accounts.RemoveAccountAsync(id, CurrentUserId());
+        TempData["Notice"] = result.Accepted ? "Account removed." : result.Error;
         return RedirectToAction(nameof(Accounts));
     }
 

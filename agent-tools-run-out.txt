@@ -1,0 +1,102 @@
+Using launch settings from SaigonBite.Web\Properties\launchSettings.json...
+── Payments ──
+  Mode: Mock  (Mock = no redirect; Live = real sandbox)
+  PublicBaseUrl: http://192.168.1.15:5170
+  To redirect at checkout: set Payments:Mode to Live in appsettings.Development.json
+── LAN (phones on same Wi‑Fi) ──
+  Open on phone: http://192.168.1.15:5170
+  Use HTTP on the phone (dev cert HTTPS is not trusted on mobiles).
+  Payments PublicBaseUrl: http://192.168.1.15:5170
+  If the phone cannot connect, allow firewall: scripts\open-lan-firewall.cmd
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'User' has a global query filter defined and is the required end of a relationship with the entity 'ChatMessage'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'Brand' has a global query filter defined and is the required end of a relationship with the entity 'HubBrand'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'Hub' has a global query filter defined and is the required end of a relationship with the entity 'HubFavorite'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'Hub' has a global query filter defined and is the required end of a relationship with the entity 'HubMenuStock'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'Hub' has a global query filter defined and is the required end of a relationship with the entity 'HubReview'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'Hub' has a global query filter defined and is the required end of a relationship with the entity 'HubVoucherHint'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'User' has a global query filter defined and is the required end of a relationship with the entity 'LocalCustomerProfile'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'User' has a global query filter defined and is the required end of a relationship with the entity 'Order'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'MenuItem' has a global query filter defined and is the required end of a relationship with the entity 'OrderLine'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'User' has a global query filter defined and is the required end of a relationship with the entity 'OrderStatusHistory'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'User' has a global query filter defined and is the required end of a relationship with the entity 'ShipperAssignment'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'User' has a global query filter defined and is the required end of a relationship with the entity 'SupportRequest'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'User' has a global query filter defined and is the required end of a relationship with the entity 'SystemSetting'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'User' has a global query filter defined and is the required end of a relationship with the entity 'TouristProfile'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+warn: Microsoft.EntityFrameworkCore.Model.Validation[10622]
+      Entity 'User' has a global query filter defined and is the required end of a relationship with the entity 'UserFriend'. This may lead to unexpected results when the required entity is filtered out. Either configure the navigation as optional, or define matching query filters for both entities in the navigation. See https://go.microsoft.com/fwlink/?linkid=2131316 for more information.
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (32ms) [Parameters=[@__spec_Id_0='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT TOP(2) [u].[Id], [u].[AddressLine], [u].[AvatarUrl], [u].[DisplayName], [u].[HomeDistrict], [u].[HubId], [u].[Identifier], [u].[IsActive], [u].[IsDeleted], [u].[PasswordHash], [u].[Role], [u].[ShipperAvailability]
+      FROM [Users] AS [u]
+      WHERE [u].[Id] = @__spec_Id_0
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@__spec_Id_0='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT TOP(2) [u].[Id], [u].[AddressLine], [u].[AvatarUrl], [u].[DisplayName], [u].[HomeDistrict], [u].[HubId], [u].[Identifier], [u].[IsActive], [u].[IsDeleted], [u].[PasswordHash], [u].[Role], [u].[ShipperAvailability]
+      FROM [Users] AS [u]
+      WHERE [u].[Id] = @__spec_Id_0
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__spec_Id_0='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT TOP(2) [u].[Id], [u].[AddressLine], [u].[AvatarUrl], [u].[DisplayName], [u].[HomeDistrict], [u].[HubId], [u].[Identifier], [u].[IsActive], [u].[IsDeleted], [u].[PasswordHash], [u].[Role], [u].[ShipperAvailability]
+      FROM [Users] AS [u]
+      WHERE [u].[Id] = @__spec_Id_0
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@__spec_Id_0='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT TOP(2) [u].[Id], [u].[AddressLine], [u].[AvatarUrl], [u].[DisplayName], [u].[HomeDistrict], [u].[HubId], [u].[Identifier], [u].[IsActive], [u].[IsDeleted], [u].[PasswordHash], [u].[Role], [u].[ShipperAvailability]
+      FROM [Users] AS [u]
+      WHERE [u].[Id] = @__spec_Id_0
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__spec_Id_0='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT TOP(2) [u].[Id], [u].[AddressLine], [u].[AvatarUrl], [u].[DisplayName], [u].[HomeDistrict], [u].[HubId], [u].[Identifier], [u].[IsActive], [u].[IsDeleted], [u].[PasswordHash], [u].[Role], [u].[ShipperAvailability]
+      FROM [Users] AS [u]
+      WHERE [u].[Id] = @__spec_Id_0
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__spec_Id_0='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT TOP(2) [u].[Id], [u].[AddressLine], [u].[AvatarUrl], [u].[DisplayName], [u].[HomeDistrict], [u].[HubId], [u].[Identifier], [u].[IsActive], [u].[IsDeleted], [u].[PasswordHash], [u].[Role], [u].[ShipperAvailability]
+      FROM [Users] AS [u]
+      WHERE [u].[Id] = @__spec_Id_0
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@__spec_Id_0='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT TOP(2) [u].[Id], [u].[AddressLine], [u].[AvatarUrl], [u].[DisplayName], [u].[HomeDistrict], [u].[HubId], [u].[Identifier], [u].[IsActive], [u].[IsDeleted], [u].[PasswordHash], [u].[Role], [u].[ShipperAvailability]
+      FROM [Users] AS [u]
+      WHERE [u].[Id] = @__spec_Id_0
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[@__spec_Id_0='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT TOP(2) [u].[Id], [u].[AddressLine], [u].[AvatarUrl], [u].[DisplayName], [u].[HomeDistrict], [u].[HubId], [u].[Identifier], [u].[IsActive], [u].[IsDeleted], [u].[PasswordHash], [u].[Role], [u].[ShipperAvailability]
+      FROM [Users] AS [u]
+      WHERE [u].[Id] = @__spec_Id_0
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (4ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT TOP(2) [l].[Id], [l].[Mobile], [l].[UserId]
+      FROM [LocalCustomerProfiles] AS [l]
+      WHERE [l].[UserId] = 7
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (2ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT TOP(2) [t].[Id], [t].[Email], [t].[Nationality], [t].[Passport], [t].[UserId]
+      FROM [TouristProfiles] AS [t]
+      WHERE [t].[UserId] = 8
+warn: Microsoft.AspNetCore.Server.Kestrel.Core.KestrelServer[8]
+      The ASP.NET Core developer certificate is not trusted. For information about trusting the ASP.NET Core developer certificate, see https://aka.ms/aspnet/https-trust-dev-cert
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: https://localhost:7122
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://0.0.0.0:5170
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Development
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\work\SE\Final\SaigonBite.Web

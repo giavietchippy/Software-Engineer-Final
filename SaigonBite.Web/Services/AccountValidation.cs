@@ -14,7 +14,11 @@ public static class AccountValidation
     private static readonly Regex EmailPattern = new(
         @"^[^@\s]+@[^@\s]+\.[^@\s]+$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
+    /// <summary>Customer login ids (phone / passport): uppercase for case-insensitive sign-in (BR18).</summary>
     public static string Normalize(string? value) => (value ?? string.Empty).Trim().ToUpperInvariant();
+
+    /// <summary>Staff identifiers: trim only — do not force uppercase (kitchen-1, shipper ids).</summary>
+    public static string NormalizeStaff(string? value) => (value ?? string.Empty).Trim();
 
     /// <summary>Local mobile: exactly 10 digits with an allowed prefix (BR18).</summary>
     public static bool IsMobile(string? value) =>
@@ -37,9 +41,10 @@ public static class AccountValidation
     public static async Task<bool> IdentifierTakenAsync(
         SaigonBiteDbContext db, string normalized, int? excludeUserId = null, int? excludePendingId = null)
     {
+        var key = normalized.ToUpperInvariant();
         var taken = await db.Users.IgnoreQueryFilters().AsNoTracking()
-            .AnyAsync(u => u.Identifier == normalized && u.Id != excludeUserId);
+            .AnyAsync(u => u.Identifier.ToUpper() == key && u.Id != excludeUserId);
         return taken || await db.PendingRegistrations.AsNoTracking()
-            .AnyAsync(p => p.Identifier == normalized && !p.IsCancelled && p.Id != excludePendingId);
+            .AnyAsync(p => p.Identifier.ToUpper() == key && !p.IsCancelled && p.Id != excludePendingId);
     }
 }

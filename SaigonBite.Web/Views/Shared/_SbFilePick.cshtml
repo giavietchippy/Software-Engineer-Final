@@ -1,0 +1,18 @@
+@{
+    var fileId = ViewData["SbFileId"] as string ?? "sb-file";
+    var fileName = ViewData["SbFileName"] as string ?? fileId;
+    var accept = ViewData["SbFileAccept"] as string;
+    var required = ViewData["SbFileRequired"] as bool? == true;
+    var btnClass = ViewData["SbFileBtnClass"] as string ?? "btn btn-outline-primary btn-sm";
+    var emptyText = L["FileNoFileChosen"].Value;
+}
+<div class="sb-file-pick">
+    <input class="sb-file-pick-input"
+           type="file"
+           id="@fileId"
+           name="@fileName"
+           accept="@accept"
+           @(required ? "required" : null) />
+    <label class="@btnClass mb-0" for="@fileId">@L["FileChooseFile"]</label>
+    <span class="sb-file-pick-name small text-muted" data-empty="@emptyText">@emptyText</span>
+</div>

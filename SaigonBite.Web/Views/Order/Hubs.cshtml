@@ -8,6 +8,7 @@
     <div>
         <h1>@L["HubsTitle"]</h1>
         <p>@L["HubsSubtitle"]</p>
+        <p class="small text-muted mb-0">@L["HubRankExplainer"]</p>
     </div>
 </div>
 
@@ -25,12 +26,27 @@
         var ratio = Math.Min(1m, hub.Load).ToString("0.####", inv);
         <article class="sb-hub sb-shop sb-rise @(hub.IsBusy ? "is-busy" : "")" style="--i:@(hubIndex++)"
                  data-hub-id="@hub.Id">
-            <div class="sb-shop-img" data-img-base="/images/hubs/@hub.Id" aria-hidden="true">
-                <partial name="_Scene" model='"kitchen"' />
+            <div class="sb-shop-img @(string.IsNullOrEmpty(hub.ImageUrl) ? "" : "has-img")" data-img-base="/images/hubs/@hub.Id" aria-hidden="true">
+                @if (!string.IsNullOrEmpty(hub.ImageUrl))
+                {
+                    <img src="@Url.Content(hub.ImageUrl)" alt="" loading="lazy" />
+                }
+                else
+                {
+                    <partial name="_Scene" model='"kitchen"' />
+                }
             </div>
             <div class="sb-shop-body">
                 <div class="sb-shop-top">
                     <h2 class="sb-hub-name">@CatalogLocalization.Hub(L, hub.Id, hub.Name)</h2>
+                    @if (hub.IsFavorite)
+                    {
+                        <span class="sb-pill sb-pill-accent">@L["HubFavoriteBadge"]</span>
+                    }
+                    @if (hub.IsNearby)
+                    {
+                        <span class="sb-pill">@L["HubsNearYou"]</span>
+                    }
                     <span class="sb-pill sb-pill-bad" data-hub-pill="busy" hidden="@(hub.IsBusy ? null : "hidden")">@L["HubBusy"]</span>
                     <span class="sb-pill sb-pill-ok" data-hub-pill="quiet" hidden="@(!hub.IsBusy && hub.IsQuiet ? null : "hidden")">@L["HubQuiet"]</span>
                 </div>
@@ -44,6 +60,33 @@
                     <span>@L["HubLoad"]: <strong data-hub-pct>@hub.Load.ToString("P0")</strong></span>
                     <span data-hub-count>@hub.Busy / @hub.Capacity</span>
                 </div>
+                @{
+                    ViewData["RatingRank"] = hub.RatingRank;
+                    ViewData["AverageRating"] = hub.AverageRating;
+                    ViewData["ReviewCount"] = hub.ReviewCount;
+                    ViewData["Compact"] = true;
+                    ViewData["HubId"] = hub.Id;
+                }
+                <partial name="_HubRateRank" />
+                @{
+                    ViewData["ShowAccountFallback"] = false;
+                }
+                <partial name="_HubStaffAccounts" model="hub" />
+                @if (hub.RecentReviews.Count > 0)
+                {
+                    <details class="sb-hub-reviews-fold mb-2">
+                        <summary class="small fw-semibold">@L["HubReadReviews"]</summary>
+                        @{
+                            ViewData["Preview"] = true;
+                            ViewData["HubId"] = hub.Id;
+                        }
+                        <partial name="_HubCustomerReviews" model="hub.RecentReviews" />
+                    </details>
+                }
+                <form asp-action="ToggleFavorite" method="post" class="mb-2">
+                    <input type="hidden" name="hubId" value="@hub.Id" />
+                    <button type="submit" class="btn btn-sm btn-outline-secondary">@(hub.IsFavorite ? L["HubUnfavorite"] : L["HubFavorite"])</button>
+                </form>
                 <div class="sb-shop-foot">
                     <div class="small text-muted sb-hub-busynote" role="note" data-hub-busy-note hidden="@(hub.IsBusy ? null : "hidden")">@L["HubBusyMessage"]</div>
                     <a asp-controller="Order" asp-action="Menu" asp-route-hubId="@hub.Id" class="btn btn-primary btn-sm"

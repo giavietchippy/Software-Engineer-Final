@@ -1,6 +1,8 @@
 @{
     ViewData["Title"] = L["HomeTitle"];
     var signedIn = User.Identity?.IsAuthenticated == true;
+    var panelName = signedIn ? AccountClaims.PanelName(User) : string.Empty;
+    var homeDistrict = signedIn ? AccountClaims.HomeDistrict(User) : null;
     var isCustomer = signedIn && (User.IsInRole("Local") || User.IsInRole("Tourist"));
     var isAdmin = signedIn && User.IsInRole("Admin");
     var isKitchen = signedIn && User.IsInRole("KitchenStaff");
@@ -13,7 +15,7 @@
         @if (signedIn)
         {
             <small>@L["HomeGreeting"]</small>
-            <strong>@User.Identity!.Name</strong>
+            <strong>@panelName</strong>
         }
         else
         {
@@ -22,9 +24,9 @@
         }
     </div>
     @* Filled by site.js only if the person has already chosen a district at checkout (no new logic). *@
-    <a class="sb-deliverto" data-deliver-to hidden asp-controller="Order" asp-action="Hubs">
+    <a class="sb-deliverto" data-deliver-to data-account-district="@homeDistrict" hidden="@(string.IsNullOrWhiteSpace(homeDistrict) ? "hidden" : null)" asp-controller="Order" asp-action="Hubs">
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.5" fill="currentColor"/></svg>
-        <span><small>@L["DeliverTo"]</small><strong data-deliver-to-text></strong></span>
+        <span><small>@L["DeliverTo"]</small><strong data-deliver-to-text>@homeDistrict</strong></span>
     </a>
 </div>
 

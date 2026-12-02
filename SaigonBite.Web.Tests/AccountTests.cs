@@ -30,6 +30,7 @@ public sealed class AccountTests : IClassFixture<AccountTestDatabase>
     private RegistrationService Registration => new(_db, _clock, _hasher);
     private LoginService Login => new(_db, _hasher);
     private AccountManagementService Accounts => new(_db, _hasher);
+    private SupportService Support => new(_db, _clock, _hasher);
 
     private Task<int> UserCountAsync() => _db.Users.IgnoreQueryFilters().AsNoTracking().CountAsync();
 
@@ -231,7 +232,7 @@ public sealed class AccountTests : IClassFixture<AccountTestDatabase>
         var ok = await Login.LoginAsync("0912345678", "Local@123"); // dev seed random-salt hash (N-02)
         Assert.True(ok.Accepted, ok.Error);
 
-        Assert.True((await Accounts.DeactivateAsync(7, 1)).Accepted);
+        Assert.True((await Accounts.RemoveAccountAsync(7, 1)).Accepted);
         var after = await Login.LoginAsync("0912345678", "Local@123");
 
         Assert.False(after.Accepted);
@@ -280,14 +281,71 @@ public sealed class AccountTests : IClassFixture<AccountTestDatabase>
     }
 
     [Fact]
+    public async Task Suspended_user_can_sign_in_for_help_only()
+    {
+        const string reason = "Terms violation — demo";
+        Assert.True((await Accounts.SuspendAsync(7, 1, reason)).Accepted);
+        var ok = await Login.LoginAsync("0912345678", "Local@123");
+        Assert.True(ok.Accepted, ok.Error);
+        Assert.False(ok.User!.IsActive);
+        var claims = AccountClaims.ForUser(ok.User).ToList();
+        Assert.Contains(claims, c => c.Type == AccountClaims.SuspendedOnlyType && c.Value == "1");
+        Assert.Contains(claims, c => c.Type == AccountClaims.DeactivationReasonType && c.Value == reason);
+    }
+
+    [Fact]
+    public async Task Guest_staff_request_goes_to_admin_support_inbox()
+    {
+        var sent = await Support.SubmitGuestStaffRequestAsync(
+            "0909111222", nameof(Role.Shipper), null, "I want to deliver for SaigonBite on weekends.");
+        Assert.True(sent.Accepted, sent.Error);
+        var row = await _db.SupportRequests.AsNoTracking().OrderByDescending(s => s.Id).FirstAsync();
+        Assert.Null(row.UserId);
+        Assert.Equal("0909111222", row.ContactIdentifier);
+        Assert.Contains("Shipper", row.Subject);
+    }
+
+    [Fact]
+    public async Task User_sees_admin_reply_on_help_inbox()
+    {
+        var sent = await Support.SubmitAsync(7, "Need help", "Please check my order.");
+        Assert.True(sent.Accepted);
+        var row = await _db.SupportRequests.SingleAsync(s => s.UserId == 7);
+        Assert.True((await Support.ReplyAsync(row.Id, "We will call you today.", 1)).Accepted);
+
+        var inbox = await Support.ListForUserAsync(7);
+        Assert.Contains(inbox, r => r.Subject == "Need help" && r.AdminReply == "We will call you today.");
+    }
+
+    [Fact]
+    public async Task Suspended_user_can_send_support_while_signed_in()
+    {
+        Assert.True((await Accounts.SuspendAsync(7, 1, "Awaiting review")).Accepted);
+        var login = await Login.LoginAsync("0912345678", "Local@123");
+        Assert.True(login.Accepted);
+        var sent = await Support.SubmitAsync(7, "Reactivate please", "I disagree with the suspension.");
+        Assert.True(sent.Accepted, sent.Error);
+        var row = await _db.SupportRequests.AsNoTracking().OrderByDescending(s => s.Id).FirstAsync();
+        Assert.Equal(7, row.UserId);
+        Assert.Equal("Reactivate please", row.Subject);
+    }
+
+    [Fact]
+    public async Task Suspend_without_reason_is_rejected()
+    {
+        var result = await Accounts.SuspendAsync(7, 1, "  ");
+        Assert.False(result.Accepted);
+    }
+
+    [Fact]
     public async Task Last_active_admin_cannot_be_deactivated_A09()
     {
         var second = await Accounts.CreateStaffAsync(
             new StaffAccountInput(Role.Admin, "ADMIN9", "Password1", null), 1);
         Assert.True(second.Accepted, second.Error);
 
-        Assert.True((await Accounts.DeactivateAsync(second.UserId!.Value, 1)).Accepted);
-        var last = await Accounts.DeactivateAsync(1, 1);
+        Assert.True((await Accounts.SuspendAsync(second.UserId!.Value, 1, "policy test")).Accepted);
+        var last = await Accounts.SuspendAsync(1, 1, "cannot deactivate last admin");
         Assert.False(last.Accepted);
         Assert.True((await _db.Users.IgnoreQueryFilters().SingleAsync(u => u.Id == 1)).IsActive);
         Assert.True((await Accounts.ReactivateAsync(second.UserId!.Value, 1)).Accepted);

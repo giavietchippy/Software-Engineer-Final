@@ -1,0 +1,40 @@
+@model IReadOnlyList<SupportDto>
+@{ ViewData["Title"] = L["AdminSupportTitle"]; }
+<div class="sb-page-head"><h1>@L["AdminSupportTitle"]</h1><p class="text-muted mb-0 small">@L["AdminSupportIntro"]</p></div>
+<partial name="_StaffToast" />
+@if (Model.Count == 0)
+{
+    <div class="sb-empty">@L["AdminSupportEmpty"]</div>
+}
+@foreach (var req in Model)
+{
+    <div class="card mb-3 @(req.IsClosed ? "opacity-75" : "")">
+        <div class="card-header d-flex flex-wrap justify-content-between gap-2">
+            <strong>@req.Subject</strong>
+            <span class="small text-muted">@req.UserIdentifier · @req.CreatedAt.ToString("dd/MM/yyyy HH:mm")</span>
+        </div>
+        <div class="card-body">
+            <p class="mb-3">@req.Body</p>
+            @if (!string.IsNullOrWhiteSpace(req.AdminReply))
+            {
+                <div class="sb-support-reply mb-0" role="note">
+                    <p class="sb-support-reply-label mb-1">@L["BtnReply"]</p>
+                    <p class="mb-0">@req.AdminReply</p>
+                </div>
+            }
+            else if (!req.IsClosed)
+            {
+                <form asp-action="ReplySupport" method="post" class="row g-2">
+                    <input type="hidden" name="id" value="@req.Id" />
+                    <div class="col-12">
+                        <label class="form-label" for="reply-@req.Id">@L["BtnReply"]</label>
+                        <textarea class="form-control" id="reply-@req.Id" name="reply" rows="2" required></textarea>
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-primary btn-sm">@L["AdminSupportReplyClose"]</button>
+                    </div>
+                </form>
+            }
+        </div>
+    </div>
+}

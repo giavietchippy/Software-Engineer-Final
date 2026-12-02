@@ -22,17 +22,22 @@ public sealed class OrderController : Controller
     private readonly OrderService _orders;
     private readonly OrderStatusService _status;
     private readonly CheckoutDistanceService _distance;
+    private readonly CustomerEngagementService _extras;
+    private readonly StaffOrderReadService _staffRead;
 
-    public OrderController(OrderService orders, OrderStatusService status, CheckoutDistanceService distance)
+    public OrderController(OrderService orders, OrderStatusService status, CheckoutDistanceService distance,
+        CustomerEngagementService extras, StaffOrderReadService staffRead)
     {
         _orders = orders;
         _status = status;
         _distance = distance;
+        _extras = extras;
+        _staffRead = staffRead;
     }
 
     [HttpGet]
     public async Task<IActionResult> Hubs() =>
-        View(new HubsViewModel { Hubs = await _orders.GetHubCardsAsync() });
+        View(new HubsViewModel { Hubs = await _orders.GetHubCardsAsync(CurrentUserId()) });
 
     /// <summary>
     /// Live hub load for the hub page (polled every 10 s). Customers only (class-level policy);
@@ -42,7 +47,7 @@ public sealed class OrderController : Controller
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> HubLoads()
     {
-        var hubs = await _orders.GetHubCardsAsync();
+        var hubs = await _orders.GetHubCardsAsync(CurrentUserId());
         return Json(hubs.Select(h => new
         {
             id = h.Id,
@@ -57,14 +62,26 @@ public sealed class OrderController : Controller
     [HttpGet]
     public async Task<IActionResult> Menu(int hubId)
     {
-        var hub = (await _orders.GetHubCardsAsync()).FirstOrDefault(h => h.Id == hubId);
+        var hub = (await _orders.GetHubCardsAsync(CurrentUserId())).FirstOrDefault(h => h.Id == hubId);
         if (hub is null) return NotFound();
         return View(new MenuViewModel
         {
             HubId = hub.Id,
             HubName = hub.Name,
-            Brands = await _orders.GetMenuAsync(hub.Id)
+            Hub = hub,
+            Brands = await _orders.GetMenuAsync(hub.Id),
+            SuggestedItems = await _extras.GetSuggestedItemsAsync(CurrentUserId(), hub.Id),
+            VoucherHints = await _extras.GetVoucherHintsAsync(hub.Id),
+            Reviews = await _extras.GetHubReviewsAsync(hub.Id),
+            HubOrderChoices = await _extras.GetHubMenuOrderChoicesAsync(CurrentUserId(), hub.Id)
         });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> ToggleFavorite(int hubId)
+    {
+        await _extras.ToggleFavoriteAsync(CurrentUserId(), hubId);
+        return RedirectToAction(nameof(Hubs));
     }
 
     // FR-C2: only positive quantities become cart lines; BR12 is still checked by the service.
@@ -197,6 +214,71 @@ public sealed class OrderController : Controller
     public async Task<IActionResult> MyOrders() =>
         View(new MyOrdersViewModel { Orders = await _orders.GetCustomerOrdersAsync(CurrentUserId()) });
 
+    [HttpPost]
+    public async Task<IActionResult> ReviewShipper(int orderId, int rating, string comment)
+    {
+        var result = await _extras.SubmitShipperReviewAsync(CurrentUserId(), orderId, rating, comment);
+        if (!result.Accepted)
+        {
+            var vm = await BuildTrackAsync(await _orders.GetDetailAsync(orderId));
+            vm.Error = result.Error;
+            return View("Track", vm);
+        }
+
+        TempData["NoticeKey"] = "ShipperReviewSaved";
+        return RedirectToAction(nameof(Track), new { id = orderId });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Review(int orderId, int rating, string comment, int? hubId)
+    {
+        var result = await _extras.SubmitReviewAsync(CurrentUserId(), orderId, rating, comment);
+        if (!result.Accepted)
+        {
+            if (hubId is { } hub)
+            {
+                var hubCard = (await _orders.GetHubCardsAsync(CurrentUserId())).FirstOrDefault(h => h.Id == hub);
+                if (hubCard is null) return NotFound();
+                return View(nameof(Menu), new MenuViewModel
+                {
+                    HubId = hubCard.Id,
+                    HubName = hubCard.Name,
+                    Hub = hubCard,
+                    Brands = await _orders.GetMenuAsync(hub),
+                    SuggestedItems = await _extras.GetSuggestedItemsAsync(CurrentUserId(), hub),
+                    VoucherHints = await _extras.GetVoucherHintsAsync(hub),
+                    Reviews = await _extras.GetHubReviewsAsync(hub),
+                    HubOrderChoices = await _extras.GetHubMenuOrderChoicesAsync(CurrentUserId(), hub),
+                    Error = result.Error
+                });
+            }
+
+            var vm = await BuildTrackAsync(await _orders.GetDetailAsync(orderId));
+            vm.Error = result.Error;
+            return View("Track", vm);
+        }
+
+        TempData["NoticeKey"] = "ReviewSaved";
+        if (hubId is { } returnHub)
+            return RedirectToAction(nameof(Menu), new { hubId = returnHub, fragment = "hub-review-write" });
+        return RedirectToAction(nameof(Track), new { id = orderId });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> TipShipper(int orderId, decimal tip)
+    {
+        var result = await _extras.SetShipperTipAsync(CurrentUserId(), orderId, tip);
+        if (!result.Accepted)
+        {
+            var vm = await BuildTrackAsync(await _orders.GetDetailAsync(orderId));
+            vm.Error = result.Error;
+            return View("Track", vm);
+        }
+
+        TempData["NoticeKey"] = "ShipperTipSaved";
+        return RedirectToAction(nameof(Track), new { id = orderId });
+    }
+
     private async Task<CheckoutViewModel> BuildCheckoutAsync(int hubId, CheckoutViewModel input, DistanceQuote quote)
     {
         input.HubId = hubId;
@@ -250,16 +332,27 @@ public sealed class OrderController : Controller
             input.PaymentMethods = Array.Empty<PaymentMethod>();
         }
 
+        input.Shippers = await _staffRead.GetShippersAsync();
+
         return input;
     }
 
     private async Task<TrackViewModel> BuildTrackAsync(OrderDetailDto detail)
     {
+        var delivered = detail.Status == OrderStatus.Delivered;
+        var canReview = delivered && !await _extras.HasReviewedOrderAsync(detail.Id);
+        var canReviewShipper = delivered
+            && detail.AssignedShipperId is not null
+            && !await _extras.HasReviewedShipperAsync(detail.Id);
+        var canTipShipper = delivered && detail.AssignedShipperId is not null;
         return new TrackViewModel
         {
             Detail = detail,
             History = await _orders.GetHistoryAsync(detail.Id),
             Actions = _status.CustomerActions(detail.Status),
+            CanReview = canReview,
+            CanReviewShipper = canReviewShipper,
+            CanTipShipper = canTipShipper,
             Notice = TempData["NoticeKey"] as string
         };
     }
@@ -271,7 +364,7 @@ public sealed class OrderController : Controller
         m.PaymentMethod,
         string.IsNullOrWhiteSpace(m.VoucherCode) ? null : new[] { m.VoucherCode },
         m.DeliveryAddress ?? string.Empty, m.HotelName ?? string.Empty, m.RoomNumber ?? string.Empty,
-        distanceKm);
+        distanceKm, m.SuggestedShipperId, m.ShipperTip);
 
     /// <summary>Prefer posted line quantities; fall back to the server cart when the form had no valid rows (refresh, binding glitch).</summary>
     private static List<CartInput> ResolveCart(CheckoutViewModel input)

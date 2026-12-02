@@ -16,7 +16,18 @@
     </div>
     @if (Model.HasHub)
     {
-        <a asp-action="Orders" class="btn btn-outline-secondary">@L["Refresh"]</a>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <a asp-action="Inventory" class="btn btn-outline-primary btn-sm">@L["KitchenProductsInventory"]</a>
+            <form asp-action="AutoAccept" method="post" class="d-inline-flex align-items-center gap-2 ms-1">
+                <div class="form-check form-switch mb-0">
+                    <input type="hidden" name="enabled" value="false" />
+                    <input class="form-check-input" type="checkbox" role="switch" id="kitchen-auto-accept" name="enabled" value="true"
+                           @(Model.AutoAcceptOrders ? "checked" : null) onchange="this.form.submit()" />
+                    <label class="form-check-label small fw-semibold" for="kitchen-auto-accept">@L["KitchenAutoAcceptLabel"]</label>
+                </div>
+            </form>
+            <a asp-action="Orders" class="btn btn-outline-secondary btn-sm">@L["Refresh"]</a>
+        </div>
     }
 </div>
 
@@ -48,6 +59,9 @@ else
         <div class="row g-3" data-auto-refresh="30">
             @foreach (var order in Model.Orders)
             {
+                var pickableShippers = Model.Shippers
+                    .Where(s => s.Id != order.ShipperId && !order.DeclinedShipperIds.Contains(s.Id))
+                    .ToList();
                 <div class="col-12 col-lg-6">
                     <div class="card sb-staffcard h-100">
                         <div class="card-header d-flex justify-content-between align-items-center gap-2">
@@ -103,9 +117,73 @@ else
                                         <button type="submit" class="btn btn-primary">@L["KitchenMarkReady"]</button>
                                     </form>
                                     break;
+                                case OrderStatus.Ready:
+                                    if (order.ShipperId is null)
+                                    {
+                                        <p class="small text-muted mb-2">@L["KitchenWaitShipper"]</p>
+                                        @if (order.SuggestedShipperId is { } sug)
+                                        {
+                                            var sugShip = Model.Shippers.FirstOrDefault(s => s.Id == sug);
+                                            if (sugShip is not null && !order.DeclinedShipperIds.Contains(sug))
+                                            {
+                                                <p class="small mb-2">@L["KitchenCustomerSuggested"] <strong>@sugShip.Identifier</strong></p>
+                                            }
+                                        }
+                                        @if (order.DeclinedShipperIds.Count > 0)
+                                        {
+                                            <p class="small text-muted mb-2">@L["KitchenDeclinedShippersNote"]</p>
+                                        }
+                                        <form asp-action="AssignShipper" method="post" class="mb-2">
+                                            <input type="hidden" name="orderId" value="@order.Id" />
+                                            <label class="form-label small" for="ship-@order.Id">@L["AdminShipper"]</label>
+                                            <select class="form-select form-select-sm mb-2" id="ship-@order.Id" name="shipperId">
+                                                <option value="">@L["AdminPickShipper"]</option>
+                                                @foreach (var s in pickableShippers)
+                                                {
+                                                    <option value="@s.Id">@s.Identifier (@CatalogLocalization.ShipperAvailability(L, s.Availability))@(s.AverageRating is { } ar ? $" · {ar:0.0}★" : "")</option>
+                                                }
+                                            </select>
+                                            <div class="d-flex flex-wrap gap-2">
+                                                <button type="submit" class="btn btn-primary btn-sm">@L["KitchenAssignShipper"]</button>
+                                            </div>
+                                        </form>
+                                        <form asp-action="AssignShipper" method="post">
+                                            <input type="hidden" name="orderId" value="@order.Id" />
+                                            <input type="hidden" name="autoPick" value="true" />
+                                            <button type="submit" class="btn btn-outline-primary btn-sm">@L["KitchenAutoPickShipper"]</button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <p class="small text-muted mb-2">
+                                            @L["KitchenWaitShipper"]
+                                            @if (!string.IsNullOrEmpty(order.ShipperName))
+                                            {
+                                                <span class="sb-pill sb-pill-accent ms-1">@order.ShipperName</span>
+                                            }
+                                        </p>
+                                        <p class="small mb-2">@L["KitchenReassignShipper"]</p>
+                                        <form asp-action="AssignShipper" method="post" class="mb-2">
+                                            <input type="hidden" name="orderId" value="@order.Id" />
+                                            <label class="form-label small" for="reassign-@order.Id">@L["AdminShipper"]</label>
+                                            <select class="form-select form-select-sm mb-2" id="reassign-@order.Id" name="shipperId">
+                                                <option value="">@L["AdminPickShipper"]</option>
+                                                @foreach (var s in pickableShippers)
+                                                {
+                                                    <option value="@s.Id">@s.Identifier (@CatalogLocalization.ShipperAvailability(L, s.Availability))@(s.AverageRating is { } ar ? $" · {ar:0.0}★" : "")</option>
+                                                }
+                                            </select>
+                                            <button type="submit" class="btn btn-primary btn-sm">@L["KitchenReassignShipper"]</button>
+                                        </form>
+                                        <form asp-action="AssignShipper" method="post">
+                                            <input type="hidden" name="orderId" value="@order.Id" />
+                                            <input type="hidden" name="autoPick" value="true" />
+                                            <button type="submit" class="btn btn-outline-primary btn-sm">@L["KitchenAutoPickShipper"]</button>
+                                        </form>
+                                    }
+                                    break;
                                 default:
                                     <p class="text-muted mb-0">
-                                        @L["KitchenWaitShipper"]
                                         @if (!string.IsNullOrEmpty(order.ShipperName))
                                         {
                                             <span class="sb-pill sb-pill-accent ms-1">@order.ShipperName</span>
