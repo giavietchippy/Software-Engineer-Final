@@ -242,6 +242,25 @@
     if (!hub) return;
     try {
       var raw = sessionStorage.getItem(menuCartKey(hub.value));
+      var restoredEl = document.getElementById('sb-menu-restored-cart');
+      if (restoredEl) {
+        var restored = JSON.parse(restoredEl.textContent || '[]');
+        if (Array.isArray(restored)) {
+          var serverCart = {};
+          restored.forEach(function (line) {
+            var itemId = String(line.MenuItemId != null ? line.MenuItemId : line.menuItemId);
+            var qty = parseInt(line.Quantity != null ? line.Quantity : line.quantity, 10) || 0;
+            var toppings = line.ToppingIds || line.toppingIds || [];
+            if (!itemId || itemId === '0' || qty <= 0) return;
+            if (!serverCart[itemId]) serverCart[itemId] = { q: 0, u: [] };
+            serverCart[itemId].q += qty;
+            for (var i = 0; i < qty; i++)
+              serverCart[itemId].u.push((toppings || []).slice());
+          });
+          sessionStorage.setItem(menuCartKey(hub.value), JSON.stringify(serverCart));
+          raw = JSON.stringify(serverCart);
+        }
+      }
       if (!raw) return;
       var cart = JSON.parse(raw);
       form.querySelectorAll('[data-item-row]').forEach(function (row) {
@@ -869,6 +888,15 @@
     var newPlaceTotal = doc.querySelector('.sb-placebar .sb-placetotal strong');
     var curPlaceTotal = document.querySelector('.sb-placebar .sb-placetotal strong');
     if (newPlaceTotal && curPlaceTotal) curPlaceTotal.textContent = newPlaceTotal.textContent;
+
+    var newItems = doc.querySelector('.sb-co-items');
+    var curItems = checkout.querySelector('.sb-co-items');
+    if (newItems && curItems) {
+      curItems.innerHTML = newItems.innerHTML;
+      initDataImages(curItems);
+      curItems.querySelectorAll('[data-checkout-line]').forEach(updateCheckoutLineTotal);
+      syncMenuCartFromCheckout();
+    }
 
     var newPlaceBtn = doc.querySelector('.sb-placebar button[type="submit"]');
     var curPlaceBtn = document.querySelector('.sb-placebar button[type="submit"]');

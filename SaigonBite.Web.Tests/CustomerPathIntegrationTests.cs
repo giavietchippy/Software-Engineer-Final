@@ -113,6 +113,178 @@ public sealed class CustomerPathIntegrationTests : IDisposable
     }
 
     [Fact]
+    public async Task Zero_checkout_quantity_removes_the_line()
+    {
+        using var client = await WebForms.LoginAsync(_harness, "0912345678", "Local@123");
+        var menuToken = await WebForms.TokenFromAsync(client, "/Order/Menu?hubId=1");
+        var cart = await client.PostAsync("/Order/Cart", new FormUrlEncodedContent(new[]
+        {
+            new KeyValuePair<string, string>("hubId", "1"),
+            new KeyValuePair<string, string>("cartLinesJson", "[{\"menuItemId\":2,\"quantity\":2,\"toppingIds\":[4]}]"),
+            new KeyValuePair<string, string>("__RequestVerificationToken", menuToken)
+        }));
+        Assert.Equal(HttpStatusCode.Found, cart.StatusCode);
+
+        var checkout = await client.GetAsync(cart.Headers.Location);
+        var checkoutHtml = await checkout.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, checkout.StatusCode);
+
+        var previewFields = new Dictionary<string, string>
+        {
+            ["HubId"] = "1",
+            ["Lines[0].MenuItemId"] = "2",
+            ["Lines[0].Name"] = "Com Tam",
+            ["Lines[0].Category"] = "Rice",
+            ["Lines[0].UnitPrice"] = "60000",
+            ["Lines[0].Quantity"] = "0",
+            ["Lines[0].ToppingIdsCsv"] = "4",
+            ["District"] = "District 1",
+            ["DeliveryAddress"] = "10 Nguyen Hue, District 1",
+            ["PaymentMethod"] = "Cod",
+            ["DistanceTicket"] = WebForms.Ticket(checkoutHtml),
+            ["__RequestVerificationToken"] = WebForms.Token(checkoutHtml)
+        };
+
+        var preview = await client.PostAsync("/Order/Preview", new FormUrlEncodedContent(previewFields));
+        var previewHtml = await preview.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, preview.StatusCode);
+        Assert.DoesNotContain("data-checkout-line", previewHtml);
+        Assert.Contains("sb-empty", previewHtml);
+    }
+
+    [Fact]
+    public async Task Menu_quantity_and_topping_changes_replace_checkout_cart()
+    {
+        using var client = await WebForms.LoginAsync(_harness, "0912345678", "Local@123");
+        var menuToken = await WebForms.TokenFromAsync(client, "/Order/Menu?hubId=1");
+
+        var firstCart = await client.PostAsync("/Order/Cart", new FormUrlEncodedContent(new[]
+        {
+            new KeyValuePair<string, string>("hubId", "1"),
+            new KeyValuePair<string, string>("cartLinesJson", "[{\"menuItemId\":2,\"quantity\":1,\"toppingIds\":[]}]"),
+            new KeyValuePair<string, string>("__RequestVerificationToken", menuToken)
+        }));
+        Assert.Equal(HttpStatusCode.Found, firstCart.StatusCode);
+
+        var firstCheckout = await client.GetAsync(firstCart.Headers.Location);
+        Assert.Equal(HttpStatusCode.OK, firstCheckout.StatusCode);
+
+        var menuTokenAgain = await WebForms.TokenFromAsync(client, "/Order/Menu?hubId=1");
+        var changedCart = await client.PostAsync("/Order/Cart", new FormUrlEncodedContent(new[]
+        {
+            new KeyValuePair<string, string>("hubId", "1"),
+            new KeyValuePair<string, string>("cartLinesJson", "[{\"menuItemId\":2,\"quantity\":3,\"toppingIds\":[4,5]}]"),
+            new KeyValuePair<string, string>("__RequestVerificationToken", menuTokenAgain)
+        }));
+        Assert.Equal(HttpStatusCode.Found, changedCart.StatusCode);
+
+        var changedCheckout = await client.GetAsync(changedCart.Headers.Location);
+        var html = await changedCheckout.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, changedCheckout.StatusCode);
+        Assert.Contains("name=\"Lines[0].Quantity\" value=\"3\"", html);
+        Assert.Contains("value=\"4,5\"", html);
+    }
+
+    [Fact]
+    public async Task Returning_to_menu_after_checkout_preview_restores_modified_quantity_and_toppings()
+    {
+        using var client = await WebForms.LoginAsync(_harness, "0912345678", "Local@123");
+        var menuToken = await WebForms.TokenFromAsync(client, "/Order/Menu?hubId=1");
+        var cart = await client.PostAsync("/Order/Cart", new FormUrlEncodedContent(new[]
+        {
+            new KeyValuePair<string, string>("hubId", "1"),
+            new KeyValuePair<string, string>("itemIds", "2"),
+            new KeyValuePair<string, string>("quantities", "1"),
+            new KeyValuePair<string, string>("__RequestVerificationToken", menuToken)
+        }));
+        Assert.Equal(HttpStatusCode.Found, cart.StatusCode);
+
+        var checkout = await client.GetAsync(cart.Headers.Location);
+        var checkoutHtml = await checkout.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, checkout.StatusCode);
+
+        var previewFields = new Dictionary<string, string>
+        {
+            ["HubId"] = "1",
+            ["Lines[0].MenuItemId"] = "2",
+            ["Lines[0].Name"] = "Com Tam",
+            ["Lines[0].Category"] = "Rice",
+            ["Lines[0].UnitPrice"] = "60000",
+            ["Lines[0].Quantity"] = "3",
+            ["Lines[0].ToppingIdsCsv"] = "4,5",
+            ["District"] = "District 1",
+            ["DeliveryAddress"] = "10 Nguyen Hue, District 1",
+            ["HotelName"] = "",
+            ["RoomNumber"] = "",
+            ["VoucherCode"] = "",
+            ["PaymentMethod"] = "Cod",
+            ["DistanceTicket"] = WebForms.Ticket(checkoutHtml),
+            ["__RequestVerificationToken"] = WebForms.Token(checkoutHtml)
+        };
+
+        var preview = await client.PostAsync("/Order/Preview", new FormUrlEncodedContent(previewFields));
+        Assert.Equal(HttpStatusCode.OK, preview.StatusCode);
+
+        var menu = await client.GetAsync("/Order/Menu?hubId=1");
+        var menuHtml = await menu.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, menu.StatusCode);
+        Assert.Contains("id=\"sb-menu-restored-cart\"", menuHtml);
+        Assert.Contains("\"MenuItemId\":2", menuHtml);
+        Assert.Contains("\"Quantity\":3", menuHtml);
+        Assert.Contains("\"ToppingIds\":[4,5]", menuHtml);
+    }
+
+    [Fact]
+    public async Task Returning_to_menu_and_checkout_restores_voucher_shipper_tip_and_address()
+    {
+        using var client = await WebForms.LoginAsync(_harness, "0912345678", "Local@123");
+        var menuToken = await WebForms.TokenFromAsync(client, "/Order/Menu?hubId=1");
+        var cart = await client.PostAsync("/Order/Cart", new FormUrlEncodedContent(new[]
+        {
+            new KeyValuePair<string, string>("hubId", "1"),
+            new KeyValuePair<string, string>("itemIds", "2"),
+            new KeyValuePair<string, string>("quantities", "2"),
+            new KeyValuePair<string, string>("__RequestVerificationToken", menuToken)
+        }));
+        Assert.Equal(HttpStatusCode.Found, cart.StatusCode);
+
+        var checkout = await client.GetAsync(cart.Headers.Location);
+        var checkoutHtml = await checkout.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, checkout.StatusCode);
+
+        var returnFields = new Dictionary<string, string>
+        {
+            ["HubId"] = "1",
+            ["District"] = "District 2",
+            ["DeliveryAddress"] = "Saved checkout address",
+            ["HotelName"] = "",
+            ["RoomNumber"] = "",
+            ["VoucherCode"] = "P10",
+            ["PaymentMethod"] = "Cod",
+            ["SuggestedShipperId"] = "5",
+            ["ShipperTip"] = "7000",
+            ["Lines[0].MenuItemId"] = "2",
+            ["Lines[0].Quantity"] = "2",
+            ["Lines[0].ToppingIdsCsv"] = "4",
+            ["DistanceTicket"] = WebForms.Ticket(checkoutHtml),
+            ["__RequestVerificationToken"] = WebForms.Token(checkoutHtml)
+        };
+
+        var returned = await client.PostAsync("/Order/ReturnToMenu", new FormUrlEncodedContent(returnFields));
+        Assert.Equal(HttpStatusCode.Found, returned.StatusCode);
+        Assert.Contains("/Order/Menu?hubId=1", returned.Headers.Location?.ToString() ?? string.Empty);
+
+        var reopened = await client.GetAsync("/Order/Checkout?hubId=1");
+        var reopenedHtml = await reopened.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, reopened.StatusCode);
+        Assert.Contains("Saved checkout address", reopenedHtml);
+        Assert.Contains("value=\"P10\"", reopenedHtml);
+        Assert.Contains("value=\"7000\"", reopenedHtml);
+        Assert.Contains("value=\"5\"", reopenedHtml);
+        Assert.Contains("District 2", reopenedHtml);
+    }
+
+    [Fact]
     public async Task Checkout_lists_only_BR13_payment_methods_for_local_and_tourist()
     {
         static async Task<string> CheckoutHtmlAfterCartAsync(WebTestHarness harness, string identifier, string password)
