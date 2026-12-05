@@ -19,6 +19,7 @@ namespace SaigonBite.Web.Controllers;
 public sealed class OrderController : Controller
 {
     private const string CartKey = "SaigonBite.Cart";
+    private const string CheckoutKey = "SaigonBite.Checkout";
 
     private static readonly JsonSerializerOptions MenuCartJson = new()
     {
@@ -70,11 +71,13 @@ public sealed class OrderController : Controller
     {
         var hub = (await _orders.GetHubCardsAsync(CurrentUserId())).FirstOrDefault(h => h.Id == hubId);
         if (hub is null) return NotFound();
+        var cartLines = ReadCart().Where(c => c.MenuItemId > 0).ToList();
         return View(new MenuViewModel
         {
             HubId = hub.Id,
             HubName = hub.Name,
             Hub = hub,
+            CartLines = cartLines,
             Brands = await _orders.GetMenuAsync(hub.Id),
             SuggestedItems = await _extras.GetSuggestedItemsAsync(CurrentUserId(), hub.Id),
             VoucherHints = await _extras.GetVoucherHintsAsync(hub.Id),
@@ -148,15 +151,27 @@ public sealed class OrderController : Controller
     [HttpGet]
     public async Task<IActionResult> Checkout(int hubId)
     {
-        var model = new CheckoutViewModel();
+        var model = ReadCheckoutState(hubId) ?? new CheckoutViewModel();
+        model.HubId = hubId;
         var quote = _distance.Resolve(CurrentUserId(), hubId, model.District, null);
         return View(await BuildCheckoutAsync(hubId, model, quote));
+    }
+
+    [HttpPost]
+    public IActionResult ReturnToMenu(CheckoutViewModel model)
+    {
+        if (model.HubId <= 0)
+            return BadRequest();
+        WriteCheckoutState(model);
+        WriteCart(model.Lines);
+        return RedirectToAction(nameof(Menu), new { hubId = model.HubId });
     }
 
     // FR-C3: one voucher box; Apply only re-prices, it never writes. The ticket keeps the km unchanged.
     [HttpPost]
     public async Task<IActionResult> Preview(CheckoutViewModel model)
     {
+        WriteCheckoutState(model);
         var quote = _distance.Resolve(CurrentUserId(), model.HubId, model.District, model.DistanceTicket);
         return View("Checkout", await BuildCheckoutAsync(model.HubId, model, quote));
     }
@@ -188,6 +203,7 @@ public sealed class OrderController : Controller
         }
 
         TempData.Remove(CartKey);
+        TempData.Remove(CheckoutKey);
         TempData["NoticeKey"] = "OrderPlaced";
         return RedirectToAction(nameof(Track), new { id = outcome.OrderId });
     }
@@ -338,7 +354,9 @@ public sealed class OrderController : Controller
         var customerRole = await _orders.GetCustomerRoleAsync(customerId);
         input.IsTourist = customerRole == Role.Tourist;
 
-        var cart = MergeWithStoredCart(ResolveCart(input));
+        // A posted checkout line is authoritative, including Quantity=0. Only a genuinely
+        // missing Lines collection falls back to the server/cart draft.
+        var cart = input.Lines.Count > 0 ? ResolveCart(input) : ReadCart();
         var items = await _orders.GetItemsAsync(cart.Select(c => c.MenuItemId));
         var toppingIds = cart.SelectMany(c => c.ToppingIds).Distinct().ToList();
         var toppingsById = await _orders.GetToppingEntitiesAsync(toppingIds);
@@ -359,6 +377,11 @@ public sealed class OrderController : Controller
         }).ToList();
 
         // Preview and placement share OrderService.PrepareAsync, so this card is the final price (BR17).
+        // An explicitly posted zero quantity must update TempData immediately instead of
+        // falling back to the previous cart after a preview response.
+        if (input.Lines.Count > 0)
+            WriteCart(input.Lines);
+
         var preview = await _orders.PreviewPriceAsync(ToPlaceInput(input, quote.Km));
         if (preview.Accepted)
         {
@@ -451,6 +474,48 @@ public sealed class OrderController : Controller
             : JsonSerializer.Deserialize<List<CartInput>>(raw) ?? new List<CartInput>();
     }
 
+    private CheckoutViewModel? ReadCheckoutState(int hubId)
+    {
+        var raw = TempData[CheckoutKey] as string;
+        if (string.IsNullOrEmpty(raw)) return null;
+        TempData.Keep(CheckoutKey);
+        var state = JsonSerializer.Deserialize<CheckoutState>(raw);
+        if (state is null || state.HubId != hubId) return null;
+
+        return new CheckoutViewModel
+        {
+            HubId = state.HubId,
+            District = state.District,
+            DeliveryAddress = state.DeliveryAddress,
+            HotelName = state.HotelName,
+            RoomNumber = state.RoomNumber,
+            VoucherCode = state.VoucherCode,
+            PaymentMethod = state.PaymentMethod,
+            SuggestedShipperId = state.SuggestedShipperId,
+            ShipperTip = state.ShipperTip,
+            Lines = new List<CartLine>()
+        };
+    }
+
+    private void WriteCheckoutState(CheckoutViewModel model)
+    {
+        var state = new CheckoutState(
+            model.HubId,
+            model.District,
+            model.DeliveryAddress,
+            model.HotelName,
+            model.RoomNumber,
+            model.VoucherCode,
+            model.PaymentMethod,
+            model.SuggestedShipperId,
+            model.ShipperTip,
+            model.Lines
+                .Where(l => l.MenuItemId > 0 && l.Quantity > 0)
+                .Select(l => new CheckoutCartLine(l.MenuItemId, l.Quantity, l.ToppingIds))
+                .ToList());
+        TempData[CheckoutKey] = JsonSerializer.Serialize(state);
+    }
+
     private void WriteCart(IEnumerable<CartLine> lines)
     {
         var cart = lines
@@ -470,4 +535,18 @@ public sealed class OrderController : Controller
 
     private int CurrentUserId() =>
         int.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var id) ? id : 0;
+
+    private sealed record CheckoutCartLine(int MenuItemId, int Quantity, int[] ToppingIds);
+
+    private sealed record CheckoutState(
+        int HubId,
+        string District,
+        string DeliveryAddress,
+        string HotelName,
+        string RoomNumber,
+        string? VoucherCode,
+        PaymentMethod PaymentMethod,
+        int? SuggestedShipperId,
+        decimal ShipperTip,
+        IReadOnlyList<CheckoutCartLine> Lines);
 }

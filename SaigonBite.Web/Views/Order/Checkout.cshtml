@@ -39,7 +39,7 @@
         <h1>@L["CheckoutTitle"]</h1>
         <p>@L["CheckoutHub"] #@Model.HubId</p>
     </div>
-    <a asp-controller="Order" asp-action="Menu" asp-route-hubId="@Model.HubId" class="btn btn-outline-secondary">@L["CheckoutBack"]</a>
+    <button type="submit" form="checkout-form" formaction="@Url.Action("ReturnToMenu", "Order")" class="btn btn-outline-secondary">@L["CheckoutBack"]</button>
 </div>
 
 <div id="sb-checkout-alerts" aria-live="polite">
@@ -142,7 +142,7 @@
                                     <div class="sb-empty">
                                         <partial name="_Scene" model='"empty-cart"' />
                                         <strong>@L["CartEmptyTitle"]</strong>
-                                        <a asp-controller="Order" asp-action="Menu" asp-route-hubId="@Model.HubId">@L["CheckoutBack"]</a>
+                                        <button type="submit" form="checkout-form" formaction="@Url.Action("ReturnToMenu", "Order")" class="btn btn-link p-0">@L["CheckoutBack"]</button>
                                     </div>
                                 </td>
                             </tr>
@@ -175,7 +175,7 @@
                                 <td class="text-center">
                                     <div class="sb-stepper mx-auto">
                                         <button type="button" data-step="-1" aria-label="− @Model.Lines[i].Name">−</button>
-                                        <input type="number" min="1" max="20" step="1" inputmode="numeric"
+                                        <input type="number" min="0" max="20" step="1" inputmode="numeric"
                                                name="Lines[@i].Quantity" value="@Model.Lines[i].Quantity"
                                                aria-label="@L["Qty"] - @Model.Lines[i].Name" />
                                         <button type="button" data-step="1" aria-label="+ @Model.Lines[i].Name">+</button>

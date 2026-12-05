@@ -50,6 +50,7 @@ public sealed class MenuViewModel
 {
     public int HubId { get; set; }
     public string HubName { get; set; } = string.Empty;
+    public IReadOnlyList<CartInput> CartLines { get; set; } = Array.Empty<CartInput>();
     public HubCard Hub { get; set; } = null!;
     public IReadOnlyList<MenuBrand> Brands { get; set; } = Array.Empty<MenuBrand>();
     public IReadOnlyList<MenuItemView> SuggestedItems { get; set; } = Array.Empty<MenuItemView>();
