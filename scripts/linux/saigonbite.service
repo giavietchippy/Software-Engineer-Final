@@ -1,0 +1,22 @@
+[Unit]
+Description=SaigonBite web app
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/saigonbite
+EnvironmentFile=/etc/saigonbite/saigonbite.env
+ExecStart=/usr/bin/dotnet /opt/saigonbite/SaigonBite.Web.dll
+Restart=always
+RestartSec=5
+KillSignal=SIGINT
+SyslogIdentifier=saigonbite
+User=www-data
+Group=www-data
+
+# Uploads and Data Protection keys (adjust paths to match your install)
+ReadWritePaths=/opt/saigonbite/wwwroot/uploads
+ReadWritePaths=/var/lib/saigonbite
+
+[Install]
+WantedBy=multi-user.target
