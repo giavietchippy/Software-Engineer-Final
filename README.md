@@ -218,7 +218,9 @@ Deploy **SaigonBite.Web** on Ubuntu/Debian with **SQL Server**, **systemd**, or 
 
 - Guide: [`docs/LINUX-HOSTING.md`](docs/LINUX-HOSTING.md)
 - `scripts/linux/publish.sh` — build publish folder
-- `scripts/linux/docker-compose.yml` — SQL + app on port **8080**
+- `scripts/linux/docker-compose.yml` — SQL + app (**amd64** VPS)
+- `scripts/linux/docker-compose.arm.yml` — **ARM64** (fixes SQL `exec format error`)
+- `scripts/linux/docker-compose.web-only.yml` — app only, remote SQL
 - `scripts/linux/saigonbite.service` + `saigonbite.env.example` — production systemd unit
 
 Set all eight `SAIGONBITE_SEED_*_PASSWORD` variables and `ConnectionStrings__SaigonBite` before the first Production start (see above).

@@ -1,0 +1,23 @@
+# Database runs elsewhere (Azure SQL, SQL on a Windows/x86_64 box, managed SQL).
+# Set ConnectionStrings__SaigonBite in saigonbite.env to that server — not "db".
+#
+#   docker compose -f scripts/linux/docker-compose.web-only.yml up -d --build
+
+services:
+  web:
+    build:
+      context: ../..
+      dockerfile: scripts/linux/Dockerfile
+    env_file:
+      - saigonbite.env
+    environment:
+      ASPNETCORE_URLS: "http://0.0.0.0:8080"
+    ports:
+      - "8080:8080"
+    volumes:
+      - saigonbite_uploads:/app/wwwroot/uploads
+      - saigonbite_dataprotection:/var/lib/saigonbite/dataprotection
+
+volumes:
+  saigonbite_uploads:
+  saigonbite_dataprotection:

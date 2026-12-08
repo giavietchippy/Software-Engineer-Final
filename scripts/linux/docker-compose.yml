@@ -3,7 +3,11 @@
 
 services:
   db:
+    # Official SQL Server image is linux/amd64 only. On ARM you get:
+    #   exec /opt/mssql/bin/launch_sqlservr.sh: exec format error
+    # Use docker-compose.arm.yml or docker-compose.web-only.yml instead (see docs/LINUX-HOSTING.md).
     image: mcr.microsoft.com/mssql/server:2022-latest
+    platform: linux/amd64
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:-YourStrong!Passw0rd}"
