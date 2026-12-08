@@ -42,6 +42,12 @@ builder.Services.Configure<RequestLocalizationOptions>(options =>
     options.RequestCultureProviders.Insert(0, new CookieRequestCultureProvider());
 });
 
+// HTTP-only deploy (e.g. EC2 :8080): set SAIGONBITE_HTTP_COOKIES=1 or Auth:AllowHttpCookies=true,
+// or browsers will drop Secure auth cookies and login appears to fail.
+var authAllowHttp = builder.Configuration.GetValue("Auth:AllowHttpCookies", false)
+    || string.Equals(Environment.GetEnvironmentVariable("SAIGONBITE_HTTP_COOKIES"), "1", StringComparison.Ordinal)
+    || string.Equals(Environment.GetEnvironmentVariable("SAIGONBITE_HTTP_COOKIES"), "true", StringComparison.OrdinalIgnoreCase);
+
 // N-04: hardened cookie auth + per-role policies (BR18). Customer = Local OR Tourist.
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
@@ -50,7 +56,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.AccessDeniedPath = "/Account/AccessDenied";
         options.Cookie.HttpOnly = true;
         options.Cookie.SameSite = SameSiteMode.Lax;
-        options.Cookie.SecurePolicy = builder.Environment.IsProduction()
+        options.Cookie.SecurePolicy = builder.Environment.IsProduction() && !authAllowHttp
             ? CookieSecurePolicy.Always
             : CookieSecurePolicy.SameAsRequest;
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
