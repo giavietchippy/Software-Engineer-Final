@@ -212,6 +212,17 @@ If the site is already running at `http://127.0.0.1:5170`, the desktop window at
 
 Project: `SaigonBite.Desktop` (included in `SaigonBite.sln`).
 
+## Linux server hosting
+
+Deploy **SaigonBite.Web** on Ubuntu/Debian with **SQL Server**, **systemd**, or **Docker**:
+
+- Guide: [`docs/LINUX-HOSTING.md`](docs/LINUX-HOSTING.md)
+- `scripts/linux/publish.sh` — build publish folder
+- `scripts/linux/docker-compose.yml` — SQL + app on port **8080**
+- `scripts/linux/saigonbite.service` + `saigonbite.env.example` — production systemd unit
+
+Set all eight `SAIGONBITE_SEED_*_PASSWORD` variables and `ConnectionStrings__SaigonBite` before the first Production start (see above).
+
 ## Phone and tablet (PWA)
 
 The web UI is **mobile-first**: bottom tab bar, safe-area insets for notched phones, and touch-sized controls.

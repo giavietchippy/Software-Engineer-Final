@@ -1,0 +1,34 @@
+# Linux server: SQL Server + SaigonBite.Web
+# Usage: cp saigonbite.env.example saigonbite.env && docker compose up -d --build
+
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:-YourStrong!Passw0rd}"
+    ports:
+      - "1433:1433"
+    volumes:
+      - saigonbite_sqldata:/var/opt/mssql
+  web:
+    build:
+      context: ../..
+      dockerfile: scripts/linux/Dockerfile
+    depends_on:
+      - db
+    env_file:
+      - saigonbite.env
+    environment:
+      ConnectionStrings__SaigonBite: "Server=db,1433;Database=SaigonBite;User Id=sa;Password=${MSSQL_SA_PASSWORD:-YourStrong!Passw0rd};TrustServerCertificate=True;Encrypt=True;"
+      ASPNETCORE_URLS: "http://0.0.0.0:8080"
+    ports:
+      - "8080:8080"
+    volumes:
+      - saigonbite_uploads:/app/wwwroot/uploads
+      - saigonbite_dataprotection:/var/lib/saigonbite/dataprotection
+
+volumes:
+  saigonbite_sqldata:
+  saigonbite_uploads:
+  saigonbite_dataprotection:

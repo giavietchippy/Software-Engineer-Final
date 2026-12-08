@@ -18,6 +18,7 @@ using SaigonBite.Web.Payments;
 using SaigonBite.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
+LinuxProductionHosting.Configure(builder);
 
 // Add services to the container. N-04: AutoValidateAntiforgeryToken covers EVERY POST action,
 // including language toggle, cart, preview, place, edit and cancel actions.
@@ -118,11 +119,6 @@ builder.Services.AddSingleton<HubImageUploadService>();
 builder.Services.AddSingleton<HubImageResolver>();
 builder.Services.AddSingleton<ChatUploadService>();
 
-builder.Services.Configure<ForwardedHeadersOptions>(options =>
-{
-    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-});
-
 var app = builder.Build();
 
 var paymentOpts = app.Services.GetRequiredService<IOptions<PaymentGatewayOptions>>().Value;
@@ -133,13 +129,15 @@ Console.WriteLine(paymentOpts.Mode.Equals("Live", StringComparison.OrdinalIgnore
     ? "  Order + MoMo/VNPay/PayPal → browser leaves site. Guide: scripts/LIVE-PAYMENTS.txt"
     : "  To redirect at checkout: set Payments:Mode to Live in appsettings.Development.json");
 LanHosting.WriteStartupBanner(app.Environment.IsDevelopment(), app.Configuration, paymentOpts);
+LinuxProductionHosting.WriteStartupBanner(app.Environment.IsProduction(), paymentOpts);
 
 // Dev: apply pending EF migrations so LocalDB matches the model (TODO tables/columns).
-// Production still expects migrations to be applied deliberately during deploy.
+// Production: migrate only when Hosting:ApplyMigrationsOnStartup or SAIGONBITE_APPLY_MIGRATIONS=1.
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<SaigonBiteDbContext>();
-    if (app.Environment.IsDevelopment())
+    if (app.Environment.IsDevelopment()
+        || (!app.Environment.IsDevelopment() && LinuxProductionHosting.ShouldApplyMigrationsAtStartup(app.Configuration)))
         await db.Database.MigrateAsync();
 
     await scope.ServiceProvider.GetRequiredService<SeedUserInitializer>().SeedAsync();
