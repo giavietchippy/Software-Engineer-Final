@@ -1,0 +1,39 @@
+# Use on ARM64 hosts (Apple Silicon, aarch64 VPS) where mssql/server fails with
+# "exec format error". Azure SQL Edge runs natively on ARM (dev/small deploy).
+#
+#   docker compose -f scripts/linux/docker-compose.arm.yml up -d --build
+#
+# Same saigonbite.env as the default compose file.
+
+services:
+  db:
+    image: mcr.microsoft.com/azure-sql-edge:latest
+    environment:
+      ACCEPT_EULA: "1"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:-YourStrong!Passw0rd}"
+    ports:
+      - "1433:1433"
+    volumes:
+      - saigonbite_sqldata:/var/opt/mssql
+
+  web:
+    build:
+      context: ../..
+      dockerfile: scripts/linux/Dockerfile
+    depends_on:
+      - db
+    env_file:
+      - saigonbite.env
+    environment:
+      ConnectionStrings__SaigonBite: "Server=db,1433;Database=SaigonBite;User Id=sa;Password=${MSSQL_SA_PASSWORD:-YourStrong!Passw0rd};TrustServerCertificate=True;Encrypt=True;"
+      ASPNETCORE_URLS: "http://0.0.0.0:8080"
+    ports:
+      - "8080:8080"
+    volumes:
+      - saigonbite_uploads:/app/wwwroot/uploads
+      - saigonbite_dataprotection:/var/lib/saigonbite/dataprotection
+
+volumes:
+  saigonbite_sqldata:
+  saigonbite_uploads:
+  saigonbite_dataprotection:

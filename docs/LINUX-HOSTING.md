@@ -13,13 +13,49 @@ Run **SaigonBite.Web** on Ubuntu/Debian (or any Linux with .NET 8) behind **ngin
 
 ## Quick start (Docker Compose)
 
-On the server, from the repo root:
+Check the CPU first (especially on a **second machine** / VPS / Mac):
 
 ```bash
-cp scripts/linux/saigonbite.env.example scripts/linux/saigonbite.env
-# Edit scripts/linux/saigonbite.env — SQL password, PublicBaseUrl, seed passwords
+chmod +x scripts/linux/check-host.sh
+./scripts/linux/check-host.sh
+```
 
-docker compose -f scripts/linux/docker-compose.yml up -d --build
+On the server:
+
+```bash
+cd scripts/linux
+cp saigonbite.env.example saigonbite.env
+# Edit saigonbite.env — SQL password, PublicBaseUrl, seed passwords
+```
+
+| Host CPU | Compose file |
+|----------|----------------|
+| **x86_64** (typical VPS) | `docker compose -f docker-compose.yml up -d --build` |
+| **ARM64** (aarch64, Apple Silicon) | `docker compose -f docker-compose.arm.yml up -d --build` |
+| **ARM** but DB is remote | `docker compose -f docker-compose.web-only.yml up -d --build` |
+
+Run from `scripts/linux` (paths inside the files are relative to repo root via `context: ../..`).
+
+### `exec format error` on SQL Server
+
+```text
+exec /opt/mssql/bin/launch_sqlservr.sh: exec format error
+```
+
+Microsoft’s **`mcr.microsoft.com/mssql/server`** image is **amd64 only**. Docker pulled it on an **ARM** host, so the SQL binary cannot run.
+
+**Fix (pick one):**
+
+1. **ARM native:** `docker compose -f scripts/linux/docker-compose.arm.yml …` (uses **Azure SQL Edge**, compatible enough for SaigonBite).
+2. **Remote DB:** use **web-only** compose and set `ConnectionStrings__SaigonBite` to SQL Server on an **x86_64** Windows/Linux host or **Azure SQL**.
+3. **x86_64 VPS:** use default `docker-compose.yml` (already sets `platform: linux/amd64`). On ARM Mac, that uses emulation (slower); prefer **arm** compose instead.
+
+After switching compose files, remove the broken volume once:
+
+```bash
+docker compose -f docker-compose.yml down
+docker volume rm saigonbite_sqldata 2>/dev/null || true
+# then start with the correct -f file
 ```
 
 App: `http://SERVER_IP:8080` (put nginx + TLS in front for production).
